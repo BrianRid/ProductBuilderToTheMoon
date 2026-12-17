@@ -30,3 +30,24 @@ export function getDropTarget(
     toIndex: index === -1 ? columnCards.length : index,
   };
 }
+
+interface DroppableLike {
+  data: { current?: { type?: string; columnId?: string } };
+}
+
+/**
+ * Keyboard targets: every card, plus a column only when it has no card
+ * (otherwise the column rect wraps its cards and hijacks arrow navigation).
+ */
+export function keyboardTargets<T extends DroppableLike>(containers: T[]): T[] {
+  const filled = new Set(
+    containers
+      .filter((c) => c.data.current?.type === "card")
+      .map((c) => c.data.current?.columnId),
+  );
+  return containers.filter((c) => {
+    const d = c.data.current;
+    if (d?.type === "card") return true;
+    return d?.type === "column" && !filled.has(d.columnId);
+  });
+}

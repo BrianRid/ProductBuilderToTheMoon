@@ -72,3 +72,22 @@ test("over an empty column: index 0", () => {
   assert.deepEqual(t, { toColumnId: "done", toIndex: 0 });
   assert.deepEqual(ids(r, "done"), ["a"]);
 });
+
+import { keyboardTargets } from "./drop-target.ts";
+
+test("keyboardTargets keeps cards and only empty columns", () => {
+  const mk = (id: string, type: string, columnId: string) => ({
+    id,
+    data: { current: { type, columnId } },
+  });
+  const all = [
+    mk("todo", "column", "todo"),
+    mk("done", "column", "done"),
+    mk("a", "card", "todo"),
+    mk("b", "card", "todo"),
+  ];
+  assert.deepEqual(
+    keyboardTargets(all).map((c) => c.id),
+    ["done", "a", "b"],
+  );
+});

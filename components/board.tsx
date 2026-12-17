@@ -9,17 +9,19 @@ import {
   closestCorners,
   rectIntersection,
   type CollisionDetection,
+  type KeyboardCoordinateGetter,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
   type Over,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useBoard } from "@/board/board-context";
 import type { ColumnId } from "@/board/types";
-import { getDropTarget } from "@/board/drop-target";
+import { getDropTarget, keyboardTargets } from "@/board/drop-target";
 import { Card } from "./card";
 import { Column } from "./column";
 
@@ -46,6 +48,21 @@ const collisionDetection: CollisionDetection = (args) => {
   return closestCorners({ ...args, droppableContainers: cards });
 };
 
+const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { droppableContainers } = args.context;
+  const targets = keyboardTargets(droppableContainers.getEnabled());
+  return sortableKeyboardCoordinates(event, {
+    ...args,
+    context: {
+      ...args.context,
+      droppableContainers: {
+        get: (id: UniqueIdentifier) => droppableContainers.get(id),
+        getEnabled: () => targets,
+      } as typeof droppableContainers,
+    },
+  });
+};
+
 export function Board() {
   const { state, dispatch } = useBoard();
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -53,7 +70,7 @@ export function Board() {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
   );
 
   const activeCard = state.cards.find((card) => card.id === activeId) ?? null;
