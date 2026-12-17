@@ -68,6 +68,15 @@ Après enregistrement            │      Annuler [Valider↵]│
 └────────────────────────┘
 ```
 
+**Alternative écartée — proposition B « console de mission »** (branche
+locale `feature/steph-edition-inline-design-b`, non poussée) : édition dans la
+carte façon ligne de commande (invite `›`, police mono, touches cliquables
+`↵` / `Esc`, compteur `/80`, flash ambre à l'enregistrement). Comparées côte à
+côte le 2026-12-17, **A a été retenue** par la product designer : ses boutons
+explicites sont plus lisibles pour tout le monde que les touches façon
+terminal, et elle n'ajoute pas de nouvelle règle métier (B imposait une limite
+de 80 caractères à aligner avec la feature 2).
+
 Choix d'implémentation notables :
 
 - Les boutons Annuler / Valider font `preventDefault()` sur `mousedown` : le
