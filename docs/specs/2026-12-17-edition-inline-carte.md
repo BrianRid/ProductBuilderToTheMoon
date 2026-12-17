@@ -1,7 +1,8 @@
 # Feature 3 — Édition inline d'une carte
 
 - **Issue** : [#3](https://github.com/BrianRid/ProductBuilderToTheMoon/issues/3)
-- **Branche** : `feature/steph-edition-inline`
+- **Branche** : `feature/steph-edition-inline` (v1, PR #21), puis
+  `feature/steph-edition-inline-design` (v2, design de l'édition)
 - **Date** : 2026-12-17
 
 ## Objectif
@@ -25,16 +26,58 @@ on tape, on valide.
 
 | Action | Résultat |
 |---|---|
-| Double-clic sur une carte | Le titre devient un champ texte, focus dedans, texte entièrement sélectionné |
-| Carte focus au clavier (Tab) + `Entrée` ou `F2` | Même chose que le double-clic |
-| `Entrée` dans le champ | Enregistre le titre (espaces de début/fin retirés) |
-| Clic en dehors (blur) | Enregistre aussi — comportement « Trello », on ne perd pas sa saisie |
-| `Échap` dans le champ | Annule, le titre d'origine est conservé |
-| Titre vide ou uniquement des espaces | Rien n'est enregistré, la carte garde son ancien titre |
-| Titre inchangé | Aucune action n'est dispatchée |
+| Survol d'une carte | Un bouton crayon apparaît en haut à droite (« Modifier (ou double-clic) ») |
+| Clic sur le crayon, ou double-clic sur la carte | La carte passe en mode édition : champ focus, texte entièrement sélectionné |
+| Tab jusqu'au crayon + `Entrée` | Même chose (le crayon devient visible au focus clavier) |
+| `Entrée` ou bouton **Valider** | Enregistre le titre (espaces de début/fin retirés) |
+| Clic en dehors (blur) | Enregistre aussi — on ne perd pas sa saisie |
+| `Échap` ou bouton **Annuler** | Annule, le titre d'origine est conservé |
+| Titre vide ou uniquement des espaces | Message « Le titre ne peut pas être vide », **Valider** grisé, `Entrée` sans effet. Un clic en dehors revient à l'ancien titre |
+| Titre inchangé | Aucune action n'est dispatchée, pas de retour « Modifié » |
+| Après un enregistrement | « ✓ Modifié » s'affiche en vert à côté du `#NN` pendant 1,5 s ; au clavier, le focus revient sur le crayon |
+| Titre long | Le champ s'agrandit et passe à la ligne ; un retour à la ligne collé est remplacé par une espace |
 
-Pendant l'édition, la ligne `#NN` affiche un rappel discret :
-« Entrée pour valider · Échap pour annuler ».
+## Design de l'édition (v2)
+
+Objectif : que l'édition soit **découvrable**, **clairement visible** quand
+elle est active, et qu'elle **confirme** l'enregistrement. Contrainte forte :
+ne toucher que `components/card.tsx` et réutiliser les couleurs du thème
+existant (`globals.css` n'est pas modifié), pour ne créer aucun conflit avec le
+travail des autres.
+
+| Problème (v1) | Réponse (v2) |
+|---|---|
+| Rien n'indique qu'une carte est modifiable | Crayon au survol / focus clavier, infobulle qui rappelle le double-clic |
+| Le mode édition se distingue à peine | La carte « se soulève » : fond `ink` plus sombre, contour ambre fin, ombre portée ; libellé `TITRE · #NN` en mono ambre au-dessus du champ |
+| Raccourcis cachés dans une ligne mono grise de 11 px | Vrais boutons **Annuler** (discret) et **Valider ↵** (ambre, plein) ; rappel « Échap pour annuler » |
+| Titre vide annulé en silence | Message explicite en ambre, Valider désactivé |
+| Aucun retour après l'enregistrement | « ✓ Modifié » en vert `complete`, éphémère |
+| Champ d'une ligne qui coupe les titres longs | `textarea` qui grandit avec le contenu (`field-sizing: content`) |
+
+```
+Survol                          Édition
+┌────────────────────────┐      ┌────────────────────────┐
+│ Carte d'exemple     ✎  │      │ TITRE · #01            │
+│ #01                    │      │ Carte d'exemple▌       │
+└────────────────────────┘      │────────────────────────│
+                                │ Échap pour annuler     │
+Après enregistrement            │      Annuler [Valider↵]│
+┌────────────────────────┐      └────────────────────────┘
+│ Lancer la fusée        │
+│ #01  ✓ Modifié         │
+└────────────────────────┘
+```
+
+Choix d'implémentation notables :
+
+- Les boutons Annuler / Valider font `preventDefault()` sur `mousedown` : le
+  champ garde le focus, sinon son `blur` enregistrerait avant que « Annuler »
+  ne s'exécute.
+- La carte n'a plus `role="button"` : c'est le crayon (un vrai `<button>`)
+  qui porte l'accès clavier. Le double-clic reste un raccourci souris. Le
+  raccourci `F2` de la v1 est retiré (doublon du crayon).
+- Accessibilité : `<label>` relié au champ, `aria-invalid` sur titre vide,
+  message en `aria-live="polite"`, « Modifié » en `role="status"`.
 
 ## Changements par fichier
 
@@ -54,15 +97,17 @@ Sinon, seule la carte d'`id` correspondant voit son `title` remplacé.
 
 ### `components/card.tsx`
 
-- Devient un composant client (`"use client"`) : il utilise `useBoard()` et
-  un state local `isEditing` / `draft`.
-- Hors édition : `role="button"`, focusable (`tabIndex=0`), `aria-label`
-  explicite, `title` « Double-clic pour modifier ».
-- En édition : un `<input>` contrôlé remplace le `<p>` du titre.
-- Un `ref` `settledRef` évite le double enregistrement : quand `Entrée` ou
-  `Échap` termine l'édition, l'input est démonté et le navigateur peut émettre
+- Composant client (`"use client"`) : `useBoard()` + state local `isEditing`,
+  `draft`, `justSaved`.
+- Hors édition : carte + bouton crayon (`aria-label` explicite), double-clic
+  sur la carte pour éditer.
+- En édition : `<textarea>` contrôlé + boutons Annuler / Valider (voir
+  « Design de l'édition »).
+- `settledRef` évite le double enregistrement : quand Entrée / Échap / un
+  bouton termine l'édition, le champ est démonté et le navigateur peut émettre
   un `blur` ; sans garde, ce blur ré-enregistrerait (ou écraserait une
   annulation).
+- Le minuteur du « Modifié » est nettoyé au démontage de la carte.
 
 ## Vérification
 
@@ -73,15 +118,18 @@ npm run build
 
 Scénarios manuels (`npm run dev`) :
 
-1. Double-clic sur « Carte d'exemple », taper « Nouveau titre », `Entrée` →
-   la carte affiche « Nouveau titre ».
-2. Double-clic, taper autre chose, `Échap` → le titre précédent est conservé.
-3. Double-clic, tout effacer (ou ne laisser que des espaces), `Entrée` → le
-   titre précédent est conservé.
-4. Double-clic, taper « Via blur », cliquer ailleurs sur le board → la carte
-   affiche « Via blur ».
-5. Tab jusqu'à la carte, `Entrée` → le champ s'ouvre ; le compteur de cartes
-   du header et les autres colonnes ne bougent pas.
+1. Survoler « Carte d'exemple » → le crayon apparaît. Cliquer dessus → mode
+   édition, texte sélectionné.
+2. Taper « Lancer la fusée », cliquer **Valider** → nouveau titre +
+   « ✓ Modifié » qui disparaît après ~1,5 s.
+3. Rouvrir, taper autre chose, cliquer **Annuler** (ou `Échap`) → titre
+   précédent conservé.
+4. Rouvrir, tout effacer → message « Le titre ne peut pas être vide »,
+   Valider grisé, `Entrée` sans effet. Cliquer ailleurs → ancien titre.
+5. Double-clic sur la carte, taper un titre long, cliquer ailleurs → le titre
+   est enregistré et passe sur plusieurs lignes.
+6. Au clavier : Tab jusqu'au crayon, `Entrée`, taper, `Entrée` → le focus
+   revient sur le crayon.
 
 ## Dépendances avec les autres features
 
@@ -91,12 +139,12 @@ les autres.
 
 | # | Feature | Conflit Git | Interaction fonctionnelle | À faire |
 |---|---|---|---|---|
-| 1 | Drag & drop | `types.ts`, `reducer.ts` (+`MOVE_CARD`), **`card.tsx`** (la carte devient draggable) | **Fort.** Un drag peut démarrer sur un double-clic ou pendant la sélection de texte dans l'input. Le `KeyboardSensor` de dnd-kit utilise `Entrée`/`Espace` sur la carte focus, comme le raccourci d'édition. | Désactiver le drag pendant l'édition (`useDraggable({ disabled: isEditing })`), mettre une distance d'activation au `PointerSensor` (ex. 5 px), et garder `F2` seul pour l'édition clavier si `Entrée` est pris par dnd-kit. |
+| 1 | Drag & drop | `types.ts`, `reducer.ts` (+`MOVE_CARD`), **`card.tsx`** (la carte devient draggable) | **Fort.** Un drag peut démarrer sur un double-clic ou pendant la sélection de texte dans l'input. Le `KeyboardSensor` de dnd-kit utilise `Entrée`/`Espace` sur la carte focus, comme le raccourci d'édition. | Désactiver le drag pendant l'édition (`useDraggable({ disabled: isEditing })`), mettre une distance d'activation au `PointerSensor` (ex. 5 px), et poser les écouteurs de drag sur la carte mais **pas** sur le bouton crayon (sinon un clic sur le crayon démarre un drag). |
 | 2 | Formulaire d'ajout | `types.ts`, `reducer.ts` (+`ADD_CARD`) | **Moyen.** Même règle métier : un titre ne peut pas être vide. | Aligner la validation (trim + non vide) ; idéalement une fonction partagée `normalizeTitle()` dans `board/`. |
-| 4 | Suppression + undo | `types.ts`, `reducer.ts` (+`DELETE_CARD`), **`card.tsx`** (bouton supprimer dans la carte) | **Moyen.** Un double-clic sur le bouton supprimer ne doit pas ouvrir l'édition ; un `<button>` dans une `div role="button"` est un imbriquage d'éléments interactifs. | `stopPropagation()` sur le double-clic du bouton supprimer ; masquer ce bouton pendant l'édition ; envisager de remplacer le `role="button"` de la carte par un bouton « modifier » dédié. |
+| 4 | Suppression + undo | `types.ts`, `reducer.ts` (+`DELETE_CARD`), **`card.tsx`** (bouton supprimer dans la carte) | **Moyen.** Un double-clic sur le bouton supprimer ne doit pas ouvrir l'édition. Le coin haut-droit de la carte est déjà pris par le crayon (v2). | `stopPropagation()` sur le double-clic du bouton supprimer ; le placer à côté du crayon (même style, apparition au survol) ; le masquer pendant l'édition. Depuis la v2 la carte n'a plus `role="button"`, donc plus d'imbrication de boutons. |
 | 5 | Persistance localStorage | aucun (`board-context.tsx` seulement) | **Faible, positif.** Les titres édités passent par le reducer, ils seront donc persistés automatiquement. | Rien. |
 | 6 | Recherche / filtre | aucun (nouveau `search-bar.tsx`, éventuellement `board.tsx`) | **Faible.** Une carte éditée peut sortir du filtre actif et disparaître juste après validation. | Rien à coder, comportement à garder en tête en test. |
-| 7 | Labels + date d'échéance | `types.ts` (étend `Card`), `reducer.ts`, **`card.tsx`** | **Faible.** `EDIT_CARD` fait `{ ...card, title }` : les labels/dates sont conservés. | Fusion manuelle du JSX de `card.tsx` (garder l'`<input>` d'édition **et** les pastilles/date). |
+| 7 | Labels + date d'échéance | `types.ts` (étend `Card`), `reducer.ts`, **`card.tsx`** | **Faible.** `EDIT_CARD` fait `{ ...card, title }` : les labels/dates sont conservés. | Fusion manuelle du JSX de `card.tsx` (garder le mode édition **et** les pastilles/date ; les pastilles se placent sous le titre, à côté du `#NN`). |
 
 ## Notes Git
 
