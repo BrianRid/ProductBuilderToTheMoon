@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import { toast } from "sonner";
 import { useBoard } from "@/board/board-context";
 import {
   dueHint,
@@ -42,8 +43,11 @@ const CARD_BORDER: Record<DueStatus, string> = {
 };
 
 export function Card({ card }: CardProps) {
-  const { dispatch } = useBoard();
+  const { state, dispatch } = useBoard();
   const [isEditing, setIsEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const trashButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef(false);
   const [draft, setDraft] = useState(card.title);
   const [justSaved, setJustSaved] = useState(false);
   // Set once the edit is settled so the blur fired when the field unmounts
@@ -69,6 +73,13 @@ export function Card({ card }: CardProps) {
     dueDate && today && status !== "normal" ? dueHint(dueDate, today) : null;
 
   useEffect(() => {
+    if (!confirming && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      trashButtonRef.current?.focus();
+    }
+  }, [confirming]);
+
+  useEffect(() => {
     return () => {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
     };
@@ -81,6 +92,7 @@ export function Card({ card }: CardProps) {
     // The details panel listens to Escape on the card: close it so cancelling
     // the title edit cannot also revert labels, team or due date.
     setDetailsOpen(false);
+    setConfirming(false);
     setIsEditing(true);
   }
 
@@ -101,6 +113,22 @@ export function Card({ card }: CardProps) {
       savedTimerRef.current = setTimeout(() => setJustSaved(false), SAVED_FEEDBACK_MS);
     }
     stopEditing({ restoreFocus });
+  }
+
+  function handleCancelDelete() {
+    returnFocusRef.current = true;
+    setConfirming(false);
+  }
+
+  function handleConfirmDelete() {
+    const index = state.cards.findIndex((c) => c.id === card.id);
+    dispatch({ type: "DELETE_CARD", id: card.id });
+    toast("Carte supprimée", {
+      action: {
+        label: "Annuler",
+        onClick: () => dispatch({ type: "RESTORE_CARD", card, index }),
+      },
+    });
   }
 
   function cancel() {
@@ -206,7 +234,7 @@ export function Card({ card }: CardProps) {
         if (!isInteractiveTarget(event.target)) startEditing();
       }}
       onKeyDown={handleCardKeyDown}
-      className={`group relative rounded-sm border-l-2 bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60 ${CARD_BORDER[status]}`}
+      className={`group relative rounded-sm border-l-2 bg-panel-raised px-3 py-2.5 pr-16 text-sm text-paper outline-none transition-colors focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60 ${CARD_BORDER[status]}`}
     >
       <p className="leading-snug">
         <HighlightedText text={card.title} />
@@ -270,6 +298,53 @@ export function Card({ card }: CardProps) {
             if (restoreFocus) toggleRef.current?.focus();
           }}
         />
+      )}
+      {confirming ? (
+        <div
+          role="group"
+          aria-label="Supprimer la carte ?"
+          className="mt-2 flex cursor-default items-center gap-3 text-xs"
+        >
+          <span className="text-paper-dim">Supprimer ?</span>
+          <button
+            type="button"
+            onClick={handleConfirmDelete}
+            className="font-medium text-signal hover:underline"
+          >
+            Oui
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={handleCancelDelete}
+            className="text-paper-dim hover:text-paper"
+          >
+            Non
+          </button>
+        </div>
+      ) : (
+        <button
+          ref={trashButtonRef}
+          type="button"
+          aria-label={`Supprimer la carte « ${card.title} »`}
+          title="Supprimer"
+          onClick={() => {
+            setDetailsOpen(false);
+            setConfirming(true);
+          }}
+          className="absolute right-9 top-1.5 rounded-sm p-1.5 text-paper-dim opacity-0 transition-opacity hover:bg-panel hover:text-signal focus-visible:opacity-100 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+        >
+          <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5">
+            <path
+              d="M2.5 4h11M6 4V2.5h4V4M4 4l.75 9.5h6.5L12 4M6.75 7v4M9.25 7v4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
       )}
       <button
         type="button"
