@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -13,9 +14,16 @@ interface ColumnProps {
   title: string;
   cards: CardType[];
   indicatorClassName: string;
+  footer?: ReactNode;
 }
 
-export function Column({ id, title, cards, indicatorClassName }: ColumnProps) {
+export function Column({
+  id,
+  title,
+  cards,
+  indicatorClassName,
+  footer,
+}: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({
     id,
     data: { type: "column", columnId: id },
@@ -43,6 +51,7 @@ export function Column({ id, title, cards, indicatorClassName }: ColumnProps) {
             <SortableCard key={card.id} card={card} />
           ))}
         </SortableContext>
+        {footer}
       </div>
     </div>
   );
