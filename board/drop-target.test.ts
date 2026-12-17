@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getDropTarget } from "./drop-target.ts";
+import { getDropTarget, keyboardTargets } from "./drop-target.ts";
 import { boardReducer } from "./reducer.ts";
 import type { BoardState, ColumnId } from "./types.ts";
 
@@ -72,8 +72,6 @@ test("over an empty column: index 0", () => {
   assert.deepEqual(t, { toColumnId: "done", toIndex: 0 });
   assert.deepEqual(ids(r, "done"), ["a"]);
 });
-
-import { keyboardTargets } from "./drop-target.ts";
 
 test("keyboardTargets keeps cards and only empty columns", () => {
   const mk = (id: string, type: string, columnId: string) => ({

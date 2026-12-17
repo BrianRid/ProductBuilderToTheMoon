@@ -170,3 +170,9 @@ tests avec le runner intégré de Node (`node:test`, Node 24 local).
 - `npm test` : 10 tests du reducer passent.
 - `npm run lint` et `npm run build` passent (ce que vérifie la CI).
 - Parcours manuel de la tâche 2, étape 6, sans erreur dans la console.
+
+## Notes d'exécution
+
+- L'index de dépôt sur une carte survolée suit la convention `arrayMove` : index de la carte survolée dans la colonne d'arrivée, carte active incluse. Cela remplace la phrase de l'étape 4 de la tâche 2 (« index de la carte survolée dans col » hors carte active), qui donnait un mauvais résultat en descendant dans une colonne ou en déposant sur la carte active elle-même.
+- La logique de cible de dépôt est dans `board/drop-target.ts` (`getDropTarget`, `keyboardTargets`), testée dans `board/drop-target.test.ts`. La suite compte désormais 17 tests.
+- Ajouts par rapport au plan : une détection de collision personnalisée (colonne sous la carte, puis carte la plus proche ; aucune cible hors des colonnes, donc un lâcher dehors annule) et un `coordinateGetter` clavier qui limite les cibles aux cartes et aux colonnes vides.

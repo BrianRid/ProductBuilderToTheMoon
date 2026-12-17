@@ -38,7 +38,8 @@ const collisionDetection: CollisionDetection = (args) => {
     (c) => c.data.current?.type === "column",
   );
   const [column] = rectIntersection({ ...args, droppableContainers: columns });
-  if (!column) return closestCorners(args);
+  // Outside every column: no target, so a drop cancels and restores the origin.
+  if (!column) return [];
   const cards = args.droppableContainers.filter(
     (c) =>
       c.data.current?.type === "card" &&
@@ -55,6 +56,7 @@ const keyboardCoordinates: KeyboardCoordinateGetter = (event, args) => {
     ...args,
     context: {
       ...args.context,
+      // sortableKeyboardCoordinates only calls `get` and `getEnabled`.
       droppableContainers: {
         get: (id: UniqueIdentifier) => droppableContainers.get(id),
         getEnabled: () => targets,
