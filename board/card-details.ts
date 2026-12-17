@@ -46,10 +46,22 @@ export const TEAMS: readonly TeamId[] = [
   "Dynamics",
 ];
 
-export function getLabel(id: LabelId): LabelDef {
-  const label = LABELS.find((l) => l.id === id);
-  if (!label) throw new Error(`Unknown label: ${id}`);
-  return label;
+export function getLabel(id: string): LabelDef | undefined {
+  return LABELS.find((l) => l.id === id);
+}
+
+/** "YYYY-MM-DD" bien formée, date calendaire réelle, année >= 1000. */
+export function isValidDueDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < 1000) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === mo - 1 &&
+    dt.getUTCDate() === d
+  );
 }
 
 /** Date locale -> "YYYY-MM-DD". */

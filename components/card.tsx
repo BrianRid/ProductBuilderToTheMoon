@@ -5,9 +5,10 @@ import {
   formatDueDate,
   getDueStatus,
   getLabel,
+  isValidDueDate,
   type DueStatus,
 } from "@/board/card-details";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Card as CardType } from "@/board/types";
 import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
 import { useToday } from "@/board/use-today";
@@ -30,18 +31,22 @@ const CARD_BORDER: Record<DueStatus, string> = {
 
 export function Card({ card }: CardProps) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const today = useToday();
   const serial = card.id.replace(/\D/g, "").padStart(2, "0");
-  const label = card.label ? getLabel(card.label) : null;
+  const label = card.label ? getLabel(card.label) : undefined;
+  const dueDate =
+    card.dueDate && isValidDueDate(card.dueDate) ? card.dueDate : null;
 
   // Before mount (today === null): normal style, no hint.
   const status: DueStatus =
-    card.dueDate && today
-      ? getDueStatus(card.dueDate, today, card.columnId === "done")
+    dueDate && today
+      ? getDueStatus(dueDate, today, card.columnId === "done")
       : "normal";
   const hint =
-    card.dueDate && today && status !== "normal"
-      ? dueHint(card.dueDate, today)
+    dueDate && today && status !== "normal"
+      ? dueHint(dueDate, today)
       : null;
 
   return (
@@ -51,8 +56,11 @@ export function Card({ card }: CardProps) {
     >
       <p>{card.title}</p>
       <button
+        ref={toggleRef}
         type="button"
+        aria-label="Modifier type, équipe et échéance"
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((o) => !o)}
         className="mt-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-[11px] text-paper-dim"
       >
@@ -72,16 +80,23 @@ export function Card({ card }: CardProps) {
             {card.team}
           </span>
         )}
-        {card.dueDate && (
+        {dueDate && (
           <span className={DUE_TEXT[status]}>
-            {formatDueDate(card.dueDate)}
+            {formatDueDate(dueDate)}
             {hint && ` · ${hint}`}
           </span>
         )}
         <span className="ml-auto">#{serial}</span>
       </button>
       {open && (
-        <CardDetailsPanel card={card} onClose={() => setOpen(false)} />
+        <CardDetailsPanel
+          card={card}
+          id={panelId}
+          onClose={(restoreFocus) => {
+            setOpen(false);
+            if (restoreFocus) toggleRef.current?.focus();
+          }}
+        />
       )}
     </div>
   );

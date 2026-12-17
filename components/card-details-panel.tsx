@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LABELS, TEAMS, type Priority } from "@/board/card-details";
+import { LABELS, TEAMS, isValidDueDate, type Priority } from "@/board/card-details";
 import { useBoard } from "@/board/board-context";
 import type { Card } from "@/board/types";
 
@@ -24,10 +24,13 @@ const BTN = "rounded-sm border px-1.5 py-px transition-colors";
 
 interface CardDetailsPanelProps {
   card: Card;
-  onClose: () => void;
+  /** Identifiant DOM du panneau (aria-controls du bouton). */
+  id: string;
+  /** restoreFocus: true quand la fermeture vient du clavier (Échap). */
+  onClose: (restoreFocus: boolean) => void;
 }
 
-export function CardDetailsPanel({ card, onClose }: CardDetailsPanelProps) {
+export function CardDetailsPanel({ card, id, onClose }: CardDetailsPanelProps) {
   const { dispatch } = useBoard();
   const rootRef = useRef<HTMLDivElement>(null);
   const initial = useRef({
@@ -41,25 +44,32 @@ export function CardDetailsPanel({ card, onClose }: CardDetailsPanelProps) {
   });
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+    const cardRoot = rootRef.current?.closest("[data-card-root]");
+    if (!cardRoot) return;
+    // Échap : seulement quand l'événement vient de cette carte.
+    const onKeyDown = (e: Event) => {
+      if ((e as KeyboardEvent).key !== "Escape") return;
       dispatch({
         type: "SET_CARD_DETAILS",
         id: card.id,
         details: initial.current,
       });
-      onCloseRef.current();
+      onCloseRef.current(true);
+    };
+    // Le focus quitte la carte : on garde les changements, sans voler le focus.
+    const onFocusOut = (e: Event) => {
+      const next = (e as FocusEvent).relatedTarget as Node | null;
+      if (next && !cardRoot.contains(next)) onCloseRef.current(false);
     };
     const onPointerDown = (e: PointerEvent) => {
-      const cardRoot = rootRef.current?.closest("[data-card-root]");
-      if (cardRoot && !cardRoot.contains(e.target as Node)) {
-        onCloseRef.current();
-      }
+      if (!cardRoot.contains(e.target as Node)) onCloseRef.current(false);
     };
-    document.addEventListener("keydown", onKeyDown);
+    cardRoot.addEventListener("keydown", onKeyDown);
+    cardRoot.addEventListener("focusout", onFocusOut);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      cardRoot.removeEventListener("keydown", onKeyDown);
+      cardRoot.removeEventListener("focusout", onFocusOut);
       document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [dispatch, card.id]);
@@ -67,10 +77,17 @@ export function CardDetailsPanel({ card, onClose }: CardDetailsPanelProps) {
   return (
     <div
       ref={rootRef}
+      id={id}
       className="mt-2 space-y-2 border-t border-line pt-2 font-mono text-[11px] text-paper-dim"
     >
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0">Type</span>
+      <div
+        role="group"
+        aria-labelledby={`${id}-type`}
+        className="flex flex-wrap items-center gap-1"
+      >
+        <span id={`${id}-type`} className="w-14 shrink-0">
+          Type
+        </span>
         {LABELS.map((l) => {
           const active = card.label === l.id;
           return (
@@ -96,8 +113,14 @@ export function CardDetailsPanel({ card, onClose }: CardDetailsPanelProps) {
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="w-14 shrink-0">Équipe</span>
+      <div
+        role="group"
+        aria-labelledby={`${id}-team`}
+        className="flex flex-wrap items-center gap-1"
+      >
+        <span id={`${id}-team`} className="w-14 shrink-0">
+          Équipe
+        </span>
         {TEAMS.map((t) => {
           const active = card.team === t;
           return (
@@ -127,13 +150,16 @@ export function CardDetailsPanel({ card, onClose }: CardDetailsPanelProps) {
           id={`due-${card.id}`}
           type="date"
           value={card.dueDate ?? ""}
-          onChange={(e) =>
+          onChange={(e) => {
+            const v = e.target.value;
+            // Ignore les valeurs partielles transitoires (ex. "0002-…").
+            if (v !== "" && !isValidDueDate(v)) return;
             dispatch({
               type: "SET_CARD_DETAILS",
               id: card.id,
-              details: { dueDate: e.target.value || null },
-            })
-          }
+              details: { dueDate: v === "" ? null : v },
+            });
+          }}
           className="rounded-sm border border-line bg-panel px-1.5 py-px text-paper [color-scheme:dark]"
         />
         <button

@@ -9,6 +9,7 @@ import {
   getDueStatus,
   dueHint,
   formatDueDate,
+  isValidDueDate,
 } from "./card-details.ts";
 
 test("LABELS et getLabel", () => {
@@ -59,4 +60,17 @@ test("dueHint", () => {
 test("formatDueDate", () => {
   assert.equal(formatDueDate("2026-12-12"), "12 déc.");
   assert.equal(formatDueDate("2026-12-01"), "1 déc.");
+});
+
+test("getLabel retourne undefined pour un id inconnu", () => {
+  assert.equal(getLabel("nope"), undefined);
+});
+
+test("isValidDueDate", () => {
+  assert.equal(isValidDueDate("2026-12-12"), true);
+  assert.equal(isValidDueDate(""), false);
+  assert.equal(isValidDueDate("2026-13-40"), false);
+  assert.equal(isValidDueDate("0002-01-01"), false);
+  assert.equal(isValidDueDate("2026-02-30"), false);
+  assert.equal(isValidDueDate("12/12/2026"), false);
 });

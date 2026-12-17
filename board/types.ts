@@ -15,13 +15,13 @@ export interface BoardState {
   cards: Card[];
 }
 
-// Extension seam: each workshop feature adds its own variant here.
 export interface CardDetailsPatch {
   label?: LabelId | null;
   team?: TeamId | null;
   dueDate?: string | null;
 }
 
+// Extension seam: each workshop feature adds its own variant here.
 export type BoardAction =
   | { type: "NOOP" }
   | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch };
