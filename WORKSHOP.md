@@ -49,7 +49,9 @@ a besoin l'ajoute elle-même dans sa branche (`npm install <lib>`).
 | 6 | Recherche / filtre de cartes | nouveau `search-bar.tsx`, state local | — |
 | 7 | Labels colorés + date d'échéance | `types.ts` (extend `Card`), `card.tsx`, `reducer.ts` | — |
 
-Chaque feature a son issue GitHub dédiée avec le détail attendu.
+Chaque feature a son issue GitHub dédiée avec le détail attendu. Les specs
+détaillées (comportement, cas limites, hors scope) sont dans
+[`docs/specs/`](./docs/specs/README.md).
 
 ## Ordre de merge suggéré
 
