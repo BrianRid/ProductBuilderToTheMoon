@@ -96,16 +96,18 @@ flowchart TD
 Responsable : Hélène · Issue [#2](https://github.com/BrianRid/ProductBuilderToTheMoon/issues/2)
 · Branche `feature/helene-formulaire-ajout-carte`.
 
-Avant tout travail sur cette feature, lire dans l'ordre :
+Avant tout travail sur cette feature, lire sa spec :
+[`docs/specs/2026-12-17-formulaire-ajout-carte.md`](./docs/specs/2026-12-17-formulaire-ajout-carte.md)
+(objectif, hors scope, comportement, design, accessibilité, changements par
+fichier, vérification, dépendances).
 
-1. [`docs/feature-2/scope.md`](./docs/feature-2/scope.md) — périmètre,
-   règles fonctionnelles, critères d'acceptation, hors-scope.
-2. [`docs/feature-2/design.md`](./docs/feature-2/design.md) — interactions,
-   états visuels, jetons, accessibilité.
-3. [`docs/feature-2/code.md`](./docs/feature-2/code.md) — changements par
-   fichier, plan d'implémentation, vérifications, notes Git.
+## Specs de l'équipe
 
-Ces trois documents sont livrés **dans la PR de la feature**, avec le code.
+Convention commune : une spec par feature dans
+`docs/specs/YYYY-MM-DD-<slug>.md`, recensée dans le tableau de
+[`docs/specs/README.md`](./docs/specs/README.md), livrée **dans la PR de sa
+feature**. En cas de conflit sur ce tableau, garder les liens des deux côtés.
+Lire la spec d'une autre feature avant de toucher à ses fichiers.
 
 ## Historique utile
 
