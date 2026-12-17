@@ -6,28 +6,15 @@ import {
   getDueStatus,
   getLabel,
   type DueStatus,
-  type Priority,
 } from "@/board/card-details";
+import { useState } from "react";
 import type { Card as CardType } from "@/board/types";
+import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
 import { useToday } from "@/board/use-today";
 
 interface CardProps {
   card: CardType;
 }
-
-const PRIORITY_PILL: Record<Priority, string> = {
-  critical: "border-red-400/40 bg-red-400/10 text-red-300",
-  high: "border-orange-400/40 bg-orange-400/10 text-orange-300",
-  normal: "border-sky-400/40 bg-sky-400/10 text-sky-300",
-  low: "border-stone-400/40 bg-stone-400/10 text-stone-300",
-};
-
-const PRIORITY_DOT: Record<Priority, string> = {
-  critical: "bg-red-400",
-  high: "bg-orange-400",
-  normal: "bg-sky-400",
-  low: "bg-stone-400",
-};
 
 const DUE_TEXT: Record<DueStatus, string> = {
   normal: "text-paper-dim",
@@ -42,6 +29,7 @@ const CARD_BORDER: Record<DueStatus, string> = {
 };
 
 export function Card({ card }: CardProps) {
+  const [open, setOpen] = useState(false);
   const today = useToday();
   const serial = card.id.replace(/\D/g, "").padStart(2, "0");
   const label = card.label ? getLabel(card.label) : null;
@@ -58,10 +46,16 @@ export function Card({ card }: CardProps) {
 
   return (
     <div
+      data-card-root
       className={`border-l-2 bg-panel-raised px-3 py-2.5 text-sm text-paper transition-colors ${CARD_BORDER[status]}`}
     >
       <p>{card.title}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-paper-dim">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="mt-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-[11px] text-paper-dim"
+      >
         {label && (
           <span
             className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-px ${PRIORITY_PILL[label.priority]}`}
@@ -85,7 +79,10 @@ export function Card({ card }: CardProps) {
           </span>
         )}
         <span className="ml-auto">#{serial}</span>
-      </div>
+      </button>
+      {open && (
+        <CardDetailsPanel card={card} onClose={() => setOpen(false)} />
+      )}
     </div>
   );
 }
