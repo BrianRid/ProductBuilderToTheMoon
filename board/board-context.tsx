@@ -124,7 +124,8 @@ type ProviderAction =
   | BoardAction
   | { type: "BOARD_LOADED"; board: BoardState; intact: boolean }
   | { type: "BOARD_SAVED"; board: BoardState }
-  | { type: "STORAGE_FAILED" };
+  | { type: "STORAGE_FAILED" }
+  | { type: "STORAGE_LOST" };
 
 const initialProviderState: ProviderState = {
   board: initialBoardState,
@@ -139,6 +140,8 @@ function providerReducer(
 ): ProviderState {
   switch (action.type) {
     case "BOARD_LOADED":
+      // Changes not saved yet win over what another tab has just saved.
+      if (state.board !== state.settledBoard) return state;
       return {
         board: action.board,
         settledBoard: action.board,
@@ -154,6 +157,8 @@ function providerReducer(
       };
     case "STORAGE_FAILED":
       return { ...state, saveFailed: true };
+    case "STORAGE_LOST":
+      return { ...state, stored: false };
     default:
       return { ...state, board: boardReducer(state.board, action) };
   }
@@ -214,6 +219,32 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "STORAGE_FAILED" });
     }
   }, [state, settledBoard]);
+
+  // Only fires for changes made by other tabs.
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      // The key is null when the whole storage is cleared.
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      try {
+        // Not event.newValue: it may already be outdated, and tabs changing at
+        // the same time would end up showing different boards.
+        const storage = window.localStorage;
+        const readable = parseBoard(storage.getItem(STORAGE_KEY)) !== null;
+        const loaded = readable ? readBoard(storage) : null;
+        // Erased or unreadable: keep the cards on screen.
+        dispatch(
+          loaded
+            ? { type: "BOARD_LOADED", ...loaded }
+            : { type: "STORAGE_LOST" },
+        );
+      } catch {
+        dispatch({ type: "STORAGE_FAILED" });
+      }
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   return (
     <BoardContext.Provider value={{ state, dispatch }}>

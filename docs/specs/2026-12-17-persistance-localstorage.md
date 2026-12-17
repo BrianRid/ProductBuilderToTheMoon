@@ -99,6 +99,8 @@ fonctionner et affiche ce message :
 - Un onglet ne réenregistre pas ce qu'il vient de recevoir : sinon, deux
   changements rapprochés pourraient s'annuler entre onglets.
 - Si deux onglets changent en même temps, le dernier enregistrement l'emporte.
+- Si un onglet n'a pas pu enregistrer ses propres changements (alerte affichée), il
+  les garde à l'écran au lieu de les remplacer par ceux de l'autre onglet.
 - Si la sauvegarde est effacée ou devient illisible dans un autre onglet, les
   cartes affichées restent en place. Le statut « Sauvegardé » disparaît, et tout
   est réenregistré à la prochaine modification.
@@ -162,9 +164,11 @@ fonctionner et affiche ce message :
 12. Deux changements rapprochés : les deux onglets finissent sur le dernier.
 13. Sauvegarde effacée dans un autre onglet : les cartes affichées restent, puis
     sont réenregistrées à la prochaine modification.
-14. Statut : absent à la première ouverture, « Sauvegardé » après un changement et
+14. Onglet avec des changements non enregistrés : ils ne sont pas remplacés par ceux
+    d'un autre onglet.
+15. Statut : absent à la première ouverture, « Sauvegardé » après un changement et
     après un rechargement, remplacé par l'alerte si l'enregistrement échoue.
 
-Le socle n'a aucun bouton pour modifier une carte : les changements sont simulés
-pendant les tests. Ils seront à refaire avec les vraies actions une fois les
-autres features mergées.
+L'édition d'une carte (feature 3) est testée avec la vraie action. L'ajout, le
+déplacement, la suppression et les labels sont simulés : ces tests seront à refaire
+une fois les autres features mergées.
