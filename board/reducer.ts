@@ -53,6 +53,19 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         }),
       };
     }
+    case "DELETE_CARD":
+      return {
+        ...state,
+        cards: state.cards.filter((card) => card.id !== action.id),
+      };
+    case "RESTORE_CARD": {
+      if (state.cards.some((card) => card.id === action.card.id)) {
+        return state;
+      }
+      const cards = [...state.cards];
+      cards.splice(Math.min(action.index, cards.length), 0, action.card);
+      return { ...state, cards };
+    }
     default:
       return state;
   }
