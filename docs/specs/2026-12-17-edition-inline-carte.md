@@ -151,7 +151,7 @@ les autres.
 | 1 | Drag & drop | `types.ts`, `reducer.ts` (+`MOVE_CARD`), **`card.tsx`** (la carte devient draggable) | **Fort.** Un drag peut démarrer sur un double-clic ou pendant la sélection de texte dans l'input. Le `KeyboardSensor` de dnd-kit utilise `Entrée`/`Espace` sur la carte focus, comme le raccourci d'édition. | Désactiver le drag pendant l'édition (`useDraggable({ disabled: isEditing })`), mettre une distance d'activation au `PointerSensor` (ex. 5 px), et poser les écouteurs de drag sur la carte mais **pas** sur le bouton crayon (sinon un clic sur le crayon démarre un drag). |
 | 2 | Formulaire d'ajout | `types.ts`, `reducer.ts` (+`ADD_CARD`) | **Moyen.** Même règle métier : un titre ne peut pas être vide. | Aligner la validation (trim + non vide) ; idéalement une fonction partagée `normalizeTitle()` dans `board/`. |
 | 4 | Suppression + undo | `types.ts`, `reducer.ts` (+`DELETE_CARD`), **`card.tsx`** (bouton supprimer dans la carte) | **Moyen.** Un double-clic sur le bouton supprimer ne doit pas ouvrir l'édition. Le coin haut-droit de la carte est déjà pris par le crayon (v2). | `stopPropagation()` sur le double-clic du bouton supprimer ; le placer à côté du crayon (même style, apparition au survol) ; le masquer pendant l'édition. Depuis la v2 la carte n'a plus `role="button"`, donc plus d'imbrication de boutons. |
-| 5 | Persistance localStorage | aucun (`board-context.tsx` seulement) | **Faible, positif.** Les titres édités passent par le reducer, ils seront donc persistés automatiquement. | Rien. |
+| 5 | Persistance localStorage | aucun (`board-context.tsx` seulement) — **mergée (PR #22)** | **Vérifié après rebase :** un titre modifié survit au rechargement. Point design : la feature 5 affiche un « Sauvegardé » global, en plus du « ✓ Modifié » de la carte (double retour). | À trancher avec la personne de la feature 5 : garder les deux (local + global) ou n'en garder qu'un. |
 | 6 | Recherche / filtre | aucun (nouveau `search-bar.tsx`, éventuellement `board.tsx`) | **Faible.** Une carte éditée peut sortir du filtre actif et disparaître juste après validation. | Rien à coder, comportement à garder en tête en test. |
 | 7 | Labels + date d'échéance | `types.ts` (étend `Card`), `reducer.ts`, **`card.tsx`** | **Faible.** `EDIT_CARD` fait `{ ...card, title }` : les labels/dates sont conservés. | Fusion manuelle du JSX de `card.tsx` (garder le mode édition **et** les pastilles/date ; les pastilles se placent sous le titre, à côté du `#NN`). |
 
@@ -183,14 +183,14 @@ personne qui reprend la feature comprenne le chemin parcouru.
 | 2026-12-17 | Proposition A « carte qui se soulève » | `feature/steph-edition-inline-design` | — |
 | 2026-12-17 | Proposition B « console de mission » | `feature/steph-edition-inline-design-b` (locale, non poussée) | — |
 | 2026-12-17 | Comparaison A / B côte à côte, sur deux boards réels | — | **A retenue** (voir « Alternative écartée ») |
+| 2026-12-17 | PR #21 (v1) mergée dans `main`, puis feature 5 (PR #22) | `main` | — |
+| 2026-12-17 | Rebase de la branche design sur `main` : **aucun conflit** (la feature 5 ne touche que `board-context.tsx` et l'index des specs). Lint, build et persistance vérifiés | `feature/steph-edition-inline-design` | Nouvelle PR à ouvrir vers `main` |
 
 ### Prochaines étapes
 
-1. Faire relire et merger la PR #21 (v1).
-2. Ouvrir ensuite la PR de `feature/steph-edition-inline-design` vers `main`.
-   Si elle est ouverte avant le merge de #21, elle contiendra aussi le commit
-   de la v1 : choisir `feature/steph-edition-inline` comme branche de base, ou
-   attendre le merge.
+1. Ouvrir la PR de `feature/steph-edition-inline-design` vers `main` (la v1
+   est déjà dans `main`, la PR ne montre donc que le design et la doc).
+2. Trancher avec la feature 5 le double retour « ✓ Modifié » / « Sauvegardé ».
 3. Après le merge de la feature 2, rebaser sur `main` et résoudre le conflit
    sur `types.ts` / `reducer.ts` (voir « Notes Git »).
 4. Prévenir les porteur·ses des features 1, 4 et 7 du nouveau JSX de
