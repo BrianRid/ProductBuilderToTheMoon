@@ -24,4 +24,6 @@ export interface CardDetailsPatch {
 // Extension seam: each workshop feature adds its own variant here.
 export type BoardAction =
   | { type: "NOOP" }
+  | { type: "EDIT_CARD"; id: string; title: string }
+  | { type: "MOVE_CARD"; cardId: string; toColumnId: ColumnId; toIndex: number }
   | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch };

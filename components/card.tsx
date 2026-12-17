@@ -1,5 +1,7 @@
 "use client";
 
+import { useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useBoard } from "@/board/board-context";
 import {
   dueHint,
   formatDueDate,
@@ -8,10 +10,10 @@ import {
   isValidDueDate,
   type DueStatus,
 } from "@/board/card-details";
-import { useId, useRef, useState } from "react";
+import { isInteractiveTarget } from "@/board/interactive-target";
 import type { Card as CardType } from "@/board/types";
-import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
 import { useToday } from "@/board/use-today";
+import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
 
 interface CardProps {
   card: CardType;
@@ -30,6 +32,12 @@ const CARD_BORDER: Record<DueStatus, string> = {
 };
 
 export function Card({ card }: CardProps) {
+  const { dispatch } = useBoard();
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(card.title);
+  // Set once the edit is settled (Enter / Escape) so the blur fired when the
+  // input unmounts does not save a second time or override a cancel.
+  const settledRef = useRef(false);
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -49,12 +57,81 @@ export function Card({ card }: CardProps) {
       ? dueHint(dueDate, today)
       : null;
 
+  function startEditing() {
+    settledRef.current = false;
+    setDraft(card.title);
+    // The details panel listens to Escape on the card: close it so cancelling
+    // the title edit cannot also revert labels, team or due date.
+    setOpen(false);
+    setIsEditing(true);
+  }
+
+  function finishEditing(save: boolean) {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    const title = draft.trim();
+    // Empty or unchanged title: leave the card as it was.
+    if (save && title && title !== card.title) {
+      dispatch({ type: "EDIT_CARD", id: card.id, title });
+    }
+    setIsEditing(false);
+  }
+
+  function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finishEditing(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finishEditing(false);
+    }
+  }
+
+  function handleCardKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // Keys pressed in the details toggle or panel belong to them.
+    if (isInteractiveTarget(event.target)) return;
+    if (!isEditing && (event.key === "Enter" || event.key === "F2")) {
+      event.preventDefault();
+      startEditing();
+    }
+  }
+
+  function handleCardDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    if (isInteractiveTarget(event.target)) return;
+    startEditing();
+  }
+
   return (
     <div
       data-card-root
-      className={`border-l-2 bg-panel-raised px-3 py-2.5 text-sm text-paper transition-colors ${CARD_BORDER[status]}`}
+      role={isEditing ? undefined : "button"}
+      tabIndex={isEditing ? undefined : 0}
+      aria-label={isEditing ? undefined : `Modifier la carte « ${card.title} »`}
+      title={isEditing ? undefined : "Double-clic pour modifier"}
+      onDoubleClick={isEditing ? undefined : handleCardDoubleClick}
+      onKeyDown={handleCardKeyDown}
+      className={`border-l-2 bg-panel-raised px-3 py-2.5 text-sm text-paper transition-colors outline-none focus-visible:border-signal ${
+        isEditing ? "border-signal" : `cursor-text ${CARD_BORDER[status]}`
+      }`}
     >
-      <p>{card.title}</p>
+      {isEditing ? (
+        <input
+          ref={(input) => {
+            if (input && document.activeElement !== input) {
+              input.focus();
+              input.select();
+            }
+          }}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={handleInputKeyDown}
+          onBlur={() => finishEditing(true)}
+          aria-label="Titre de la carte"
+          className="w-full border-b border-signal bg-transparent text-sm text-paper outline-none"
+        />
+      ) : (
+        <p>{card.title}</p>
+      )}
       <button
         ref={toggleRef}
         type="button"
@@ -62,7 +139,7 @@ export function Card({ card }: CardProps) {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="mt-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-[11px] text-paper-dim"
+        className="mt-1 flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-[11px] text-paper-dim"
       >
         {label && (
           <span
@@ -88,6 +165,11 @@ export function Card({ card }: CardProps) {
         )}
         <span className="ml-auto">#{serial}</span>
       </button>
+      {isEditing && (
+        <p className="mt-1 font-mono text-[11px] text-paper-dim">
+          Entrée pour valider · Échap pour annuler
+        </p>
+      )}
       {open && (
         <CardDetailsPanel
           card={card}

@@ -14,11 +14,11 @@ import {
 
 test("LABELS et getLabel", () => {
   assert.equal(LABELS.length, 8);
-  const l = getLabel("a-traiter");
+  const l = getLabel("a-traiter")!;
   assert.equal(l.name, "À traiter");
   assert.equal(l.priority, "high");
-  assert.equal(getLabel("discovery").priority, "low");
-  assert.equal(getLabel("bug").priority, "critical");
+  assert.equal(getLabel("discovery")!.priority, "low");
+  assert.equal(getLabel("bug")!.priority, "critical");
 });
 
 test("TEAMS", () => {
