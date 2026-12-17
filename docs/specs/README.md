@@ -18,7 +18,7 @@ docs/specs/YYYY-MM-DD-<slug-de-la-feature>.md
 | 3 | Édition inline d'une carte | [2026-12-17-edition-inline-carte.md](./2026-12-17-edition-inline-carte.md) |
 | 4 | Suppression avec confirmation + undo | — |
 | 5 | Persistance localStorage | [2026-12-17-persistance-localstorage.md](./2026-12-17-persistance-localstorage.md) |
-| 6 | Recherche / filtre de cartes | — |
+| 6 | Recherche / filtre de cartes | [2026-12-17-recherche-filtre-cartes.md](./2026-12-17-recherche-filtre-cartes.md) |
 | 7 | Labels colorés + date d'échéance | — |
 
 Ajoute le lien de ta spec sur la ligne de ta feature (en cas de conflit sur ce
