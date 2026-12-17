@@ -26,4 +26,5 @@ export type BoardAction =
   | { type: "NOOP" }
   | { type: "EDIT_CARD"; id: string; title: string }
   | { type: "MOVE_CARD"; cardId: string; toColumnId: ColumnId; toIndex: number }
+  | { type: "ADD_CARD"; title: string }
   | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch };
