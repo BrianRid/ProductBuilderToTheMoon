@@ -1,7 +1,7 @@
 # Feature 3 — Édition inline d'une carte
 
 - **Issue** : [#3](https://github.com/BrianRid/ProductBuilderToTheMoon/issues/3)
-- **Branche** : `feature/steph-edition-inline` (v1, PR #21), puis
+- **Branches** : `feature/steph-edition-inline` (v1, PR #21), puis
   `feature/steph-edition-inline-design` (v2, design de l'édition)
 - **Date** : 2026-12-17
 
@@ -169,3 +169,30 @@ Les features 4, 7 et 1, mergées après, devront à leur tour fusionner
 ## Dépendances
 
 Aucune.
+
+## Journal de la feature
+
+Historique des étapes et des décisions, pour qu'un·e reviewer ou la
+personne qui reprend la feature comprenne le chemin parcouru.
+
+| Date | Étape | Branche / PR | Décision |
+|---|---|---|---|
+| 2026-12-17 | v1 fonctionnelle : `EDIT_CARD`, double-clic, Entrée / Échap / blur, titre vide ignoré | `feature/steph-edition-inline` → PR [#21](https://github.com/BrianRid/ProductBuilderToTheMoon/pull/21) | Version minimale qui répond à l'issue #3 |
+| 2026-12-17 | Analyse des dépendances avec les 6 autres features | idem | Tableau « Dépendances avec les autres features » ajouté à la spec |
+| 2026-12-17 | Revue design de la v1 : édition peu découvrable, mode édition peu visible, raccourcis cachés, aucun retour après enregistrement | — | Faire évoluer le design **dans `card.tsx` uniquement**, sans toucher aux fichiers des autres (`globals.css`, `column.tsx`, `board.tsx`) |
+| 2026-12-17 | Proposition A « carte qui se soulève » | `feature/steph-edition-inline-design` | — |
+| 2026-12-17 | Proposition B « console de mission » | `feature/steph-edition-inline-design-b` (locale, non poussée) | — |
+| 2026-12-17 | Comparaison A / B côte à côte, sur deux boards réels | — | **A retenue** (voir « Alternative écartée ») |
+
+### Prochaines étapes
+
+1. Faire relire et merger la PR #21 (v1).
+2. Ouvrir ensuite la PR de `feature/steph-edition-inline-design` vers `main`.
+   Si elle est ouverte avant le merge de #21, elle contiendra aussi le commit
+   de la v1 : choisir `feature/steph-edition-inline` comme branche de base, ou
+   attendre le merge.
+3. Après le merge de la feature 2, rebaser sur `main` et résoudre le conflit
+   sur `types.ts` / `reducer.ts` (voir « Notes Git »).
+4. Prévenir les porteur·ses des features 1, 4 et 7 du nouveau JSX de
+   `card.tsx` (crayon en haut à droite, mode édition), qui conditionne leur
+   fusion.
