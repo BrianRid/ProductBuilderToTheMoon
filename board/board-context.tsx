@@ -51,6 +51,10 @@ function parseBoard(raw: string | null) {
   }
 }
 
+function indexValidCards(cards: unknown[]): Map<unknown, Card> {
+  return new Map(cards.filter(isValidCard).map((card) => [card.id, card]));
+}
+
 /** Last valid version of the card if there is one, else the card in To Do. */
 function repairCard(card: unknown, lastValid: Map<unknown, Card>): Card | null {
   if (isValidCard(card)) return card;
@@ -69,9 +73,7 @@ function readBoard(storage: Storage): BoardState | null {
   const saved = parseBoard(storage.getItem(STORAGE_KEY)) ?? backup;
   if (!saved) return null;
 
-  const lastValid = new Map<unknown, Card>(
-    (backup?.cards ?? []).filter(isValidCard).map((card) => [card.id, card]),
-  );
+  const lastValid = indexValidCards(backup?.cards ?? []);
   const cards = saved.cards
     .map((card) => repairCard(card, lastValid))
     .filter((card) => card !== null);
@@ -79,12 +81,54 @@ function readBoard(storage: Storage): BoardState | null {
   return { ...saved, cards };
 }
 
-type ProviderAction = BoardAction | { type: "LOAD_BOARD"; board: BoardState };
+/** Throws if the board cannot be saved. */
+function writeBoard(storage: Storage, board: BoardState) {
+  storage.setItem(STORAGE_KEY, JSON.stringify(board));
 
-function providerReducer(state: BoardState, action: ProviderAction): BoardState {
-  return action.type === "LOAD_BOARD"
-    ? action.board
-    : boardReducer(state, action);
+  try {
+    const backup = parseBoard(storage.getItem(BACKUP_KEY));
+    const lastValid = indexValidCards(backup?.cards ?? []);
+    // A broken card must not overwrite its last valid version.
+    const cards = board.cards
+      .map((card) => {
+        const { id } = card;
+        return isValidCard(card) ? card : lastValid.get(id);
+      })
+      .filter((card) => card !== undefined);
+    storage.setItem(BACKUP_KEY, JSON.stringify({ ...board, cards }));
+  } catch {
+    // The board itself is saved: failing to refresh the backup is not critical.
+  }
+}
+
+interface ProviderState {
+  board: BoardState;
+  // The last board that does not need saving: initial, loaded or already saved.
+  settledBoard: BoardState;
+}
+
+type ProviderAction =
+  | BoardAction
+  | { type: "BOARD_LOADED"; board: BoardState }
+  | { type: "BOARD_SAVED"; board: BoardState };
+
+const initialProviderState: ProviderState = {
+  board: initialBoardState,
+  settledBoard: initialBoardState,
+};
+
+function providerReducer(
+  state: ProviderState,
+  action: ProviderAction,
+): ProviderState {
+  switch (action.type) {
+    case "BOARD_LOADED":
+      return { board: action.board, settledBoard: action.board };
+    case "BOARD_SAVED":
+      return { ...state, settledBoard: action.board };
+    default:
+      return { ...state, board: boardReducer(state.board, action) };
+  }
 }
 
 interface BoardContextValue {
@@ -95,18 +139,31 @@ interface BoardContextValue {
 const BoardContext = createContext<BoardContextValue | null>(null);
 
 export function BoardProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(providerReducer, initialBoardState);
+  const [{ board: state, settledBoard }, dispatch] = useReducer(
+    providerReducer,
+    initialProviderState,
+  );
 
   // In an effect, not during render: the server cannot read localStorage, and
   // rendering something else than it did is a hydration error.
   useEffect(() => {
     try {
       const board = readBoard(window.localStorage);
-      if (board) dispatch({ type: "LOAD_BOARD", board });
+      if (board) dispatch({ type: "BOARD_LOADED", board });
     } catch {
       // Storage is blocked: the board keeps working in memory.
     }
   }, []);
+
+  useEffect(() => {
+    if (state === settledBoard) return;
+    try {
+      writeBoard(window.localStorage, state);
+      dispatch({ type: "BOARD_SAVED", board: state });
+    } catch {
+      // Storage is blocked or full: the board keeps working in memory.
+    }
+  }, [state, settledBoard]);
 
   return (
     <BoardContext.Provider value={{ state, dispatch }}>
