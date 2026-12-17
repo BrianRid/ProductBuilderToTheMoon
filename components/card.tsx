@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useBoard } from "@/board/board-context";
 import type { Card as CardType } from "@/board/types";
+import { HighlightedText } from "./highlight";
 
 interface CardProps {
   card: CardType;
@@ -162,7 +163,9 @@ export function Card({ card }: CardProps) {
       onKeyDown={handleCardKeyDown}
       className="group relative rounded-sm border-l-2 border-line bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors hover:border-signal focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60"
     >
-      <p className="leading-snug">{card.title}</p>
+      <p className="leading-snug">
+        <HighlightedText text={card.title} />
+      </p>
       <p className="mt-1 flex items-center gap-2 font-mono text-[11px] text-paper-dim">
         #{serial}
         {justSaved && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -23,6 +23,9 @@ import { getDropTarget, keyboardTargets } from "@/board/drop-target";
 import { AddCardForm } from "./add-card-form";
 import { Card } from "./card";
 import { Column } from "./column";
+import { SearchQueryProvider } from "./highlight";
+import { SearchBar } from "./search-bar";
+import { matchesQuery, parseQuery } from "./search-matching";
 import {
   BoardKeyboardSensor,
   BoardPointerSensor,
@@ -84,6 +87,43 @@ export function Board() {
 
   const activeCard = state.cards.find((card) => card.id === activeId) ?? null;
 
+  // Recherche (feature 6). Le filtre ne sert qu'à l'affichage : les calculs
+  // de glisser-déposer (origine, cible) restent faits sur `state.cards`.
+  const [query, setQuery] = useState("");
+
+  // Cartes ajoutées (feature 2) ou renommées (feature 3) pendant la recherche
+  // en cours : elles restent affichées même si leur titre ne correspond pas,
+  // jusqu'au prochain changement de saisie. Sinon la carte disparaîtrait à
+  // la validation, comme si l'action avait échoué.
+  const [keptIds, setKeptIds] = useState<ReadonlySet<string>>(new Set());
+  const [prevCards, setPrevCards] = useState(state.cards);
+  const [prevQuery, setPrevQuery] = useState(query);
+  if (query !== prevQuery) {
+    setPrevQuery(query);
+    setKeptIds(new Set());
+  }
+  if (state.cards !== prevCards) {
+    const changedIds = state.cards
+      .filter((card) => {
+        const prev = prevCards.find((p) => p.id === card.id);
+        return !prev || prev.title !== card.title;
+      })
+      .map((card) => card.id);
+    setPrevCards(state.cards);
+    if (changedIds.length > 0) {
+      setKeptIds((ids) => new Set([...ids, ...changedIds]));
+    }
+  }
+
+  const queryWords = useMemo(() => parseQuery(query), [query]);
+  const isFiltering = queryWords.length > 0;
+  const visibleCards = isFiltering
+    ? state.cards.filter(
+        (card) => keptIds.has(card.id) || matchesQuery(card.title, queryWords),
+      )
+    : state.cards;
+  const noMatch = isFiltering && visibleCards.length === 0;
+
   function targetOf(over: Over, cardId: string) {
     const columnId = over.data.current?.columnId as ColumnId | undefined;
     const type = over.data.current?.type as "card" | "column" | undefined;
@@ -141,28 +181,38 @@ export function Board() {
   }
 
   return (
-    <DndContext
-      id="board-dnd"
-      sensors={sensors}
-      collisionDetection={collisionDetection}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
-      onDragCancel={({ active }) => cancel(String(active.id))}
-    >
-      <div className="flex flex-1 gap-px overflow-x-auto bg-line">
-        {COLUMNS.map((column) => (
-          <Column
-            key={column.id}
-            id={column.id}
-            title={column.title}
-            indicatorClassName={column.indicatorClassName}
-            cards={state.cards.filter((card) => card.columnId === column.id)}
-            footer={column.id === "todo" ? <AddCardForm /> : undefined}
-          />
-        ))}
+    <SearchQueryProvider queryWords={queryWords}>
+      <SearchBar value={query} onChange={setQuery} isActive={isFiltering} />
+      <div role="status" aria-live="polite">
+        {noMatch && (
+          <p className="break-all px-6 py-2 text-sm text-paper-dim">
+            Aucune carte ne correspond à « {query.trim()} ».
+          </p>
+        )}
       </div>
-      <DragOverlay>{activeCard ? <Card card={activeCard} /> : null}</DragOverlay>
-    </DndContext>
+      <DndContext
+        id="board-dnd"
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDragCancel={({ active }) => cancel(String(active.id))}
+      >
+        <div className="flex flex-1 gap-px overflow-x-auto bg-line">
+          {COLUMNS.map((column) => (
+            <Column
+              key={column.id}
+              id={column.id}
+              title={column.title}
+              indicatorClassName={column.indicatorClassName}
+              cards={visibleCards.filter((card) => card.columnId === column.id)}
+              footer={column.id === "todo" ? <AddCardForm /> : undefined}
+            />
+          ))}
+        </div>
+        <DragOverlay>{activeCard ? <Card card={activeCard} /> : null}</DragOverlay>
+      </DndContext>
+    </SearchQueryProvider>
   );
 }
