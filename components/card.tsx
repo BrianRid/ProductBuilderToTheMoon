@@ -21,6 +21,7 @@ import { isInteractiveTarget } from "@/board/interactive-target";
 import type { Card as CardType } from "@/board/types";
 import { useToday } from "@/board/use-today";
 import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
+import { HighlightedText } from "./highlight";
 
 interface CardProps {
   card: CardType;
@@ -207,7 +208,9 @@ export function Card({ card }: CardProps) {
       onKeyDown={handleCardKeyDown}
       className={`group relative rounded-sm border-l-2 bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60 ${CARD_BORDER[status]}`}
     >
-      <p className="leading-snug">{card.title}</p>
+      <p className="leading-snug">
+        <HighlightedText text={card.title} />
+      </p>
       <div className="mt-1 flex items-center gap-2">
       <button
         ref={toggleRef}

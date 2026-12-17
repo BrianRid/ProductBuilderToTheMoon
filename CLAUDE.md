@@ -120,6 +120,35 @@ Convention commune : une spec par feature dans
 feature**. En cas de conflit sur ce tableau, garder les liens des deux côtés.
 Lire la spec d'une autre feature avant de toucher à ses fichiers.
 
+## Processus Spec → Plan → Act
+
+Chaque feature passe par trois étapes, dans l'ordre. On ne passe à l'étape
+suivante qu'une fois la précédente écrite **et validée par l'utilisateur·rice**.
+Les trois étapes sont consignées dans la spec de la feature
+(`docs/specs/YYYY-MM-DD-<slug>.md`, voir ci-dessus).
+
+1. **Spec — quoi et pourquoi.** Contexte, énoncé (issue + WORKSHOP.md),
+   comportement attendu, hors périmètre, critères d'acceptation vérifiables.
+   Aucun code à cette étape.
+2. **Plan — comment.** Contrat de fichiers (touchés / non touchés, conforme à
+   WORKSHOP.md), étapes d'implémentation, risques et conflits Git attendus
+   avec les autres features, position dans l'ordre de merge.
+3. **Act — faire et vérifier.** Implémenter le plan, sans sortir du contrat de
+   fichiers sans le signaler. Vérifier : `npm run lint`, `npm run build`, et les
+   critères d'acceptation dans le navigateur (`npm run dev`). Compléter la
+   section *Act* de la spec : ce qui a été fait, décisions prises en route,
+   vérifications et leurs limites, impact sur les autres features.
+
+Ensuite seulement : commit, push, PR vers `main` avec le template
+(`Closes #N`, checklist cochée, lien vers la spec), review demandée.
+
+## Garde-fous
+
+- Ne pas modifier `board/types.ts` / `board/reducer.ts` si la feature ne le
+  demande pas dans WORKSHOP.md.
+- Ne pas commiter `package-lock.json` si aucune dépendance n'a été ajoutée.
+- Ne pas modifier `AGENTS.md` : il est régénéré par `next dev`.
+
 ## Historique utile
 
 La session 1 de l'atelier (septembre 2026) a été remise à zéro ; son travail
