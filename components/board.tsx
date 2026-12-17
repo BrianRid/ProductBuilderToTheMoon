@@ -7,6 +7,8 @@ import {
   KeyboardSensor,
   PointerSensor,
   closestCorners,
+  rectIntersection,
+  type CollisionDetection,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -17,6 +19,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useBoard } from "@/board/board-context";
 import type { ColumnId } from "@/board/types";
+import { getDropTarget } from "@/board/drop-target";
 import { Card } from "./card";
 import { Column } from "./column";
 
@@ -25,6 +28,23 @@ const COLUMNS: { id: ColumnId; title: string; indicatorClassName: string }[] = [
   { id: "in-progress", title: "In Progress", indicatorClassName: "bg-signal" },
   { id: "done", title: "Done", indicatorClassName: "bg-complete" },
 ];
+
+// Prefer card targets: pick the column under the dragged card, then the
+// closest card of that column; the column itself only when it has no card.
+const collisionDetection: CollisionDetection = (args) => {
+  const columns = args.droppableContainers.filter(
+    (c) => c.data.current?.type === "column",
+  );
+  const [column] = rectIntersection({ ...args, droppableContainers: columns });
+  if (!column) return closestCorners(args);
+  const cards = args.droppableContainers.filter(
+    (c) =>
+      c.data.current?.type === "card" &&
+      c.data.current.columnId === column.id,
+  );
+  if (cards.length === 0) return [column];
+  return closestCorners({ ...args, droppableContainers: cards });
+};
 
 export function Board() {
   const { state, dispatch } = useBoard();
@@ -38,17 +58,15 @@ export function Board() {
 
   const activeCard = state.cards.find((card) => card.id === activeId) ?? null;
 
-  function columnOf(over: Over): ColumnId {
-    return over.data.current?.columnId as ColumnId;
-  }
-
-  // Index in the destination column, the active card being excluded.
-  function indexOf(over: Over, columnId: ColumnId, cardId: string): number {
-    const columnCards = state.cards.filter(
-      (card) => card.columnId === columnId && card.id !== cardId,
-    );
-    if (over.data.current?.type === "column") return columnCards.length;
-    return columnCards.findIndex((card) => card.id === over.id);
+  function targetOf(over: Over, cardId: string) {
+    const columnId = over.data.current?.columnId as ColumnId | undefined;
+    const type = over.data.current?.type as "card" | "column" | undefined;
+    if (!columnId || !type) return null;
+    return getDropTarget(state.cards, cardId, {
+      id: String(over.id),
+      type,
+      columnId,
+    });
   }
 
   function cancel(cardId: string) {
@@ -79,31 +97,19 @@ export function Board() {
     if (!over) return;
     const id = String(active.id);
     const card = state.cards.find((c) => c.id === id);
-    const toColumnId = columnOf(over);
-    if (!card || !toColumnId || card.columnId === toColumnId) return;
-    dispatch({
-      type: "MOVE_CARD",
-      cardId: id,
-      toColumnId,
-      toIndex: indexOf(over, toColumnId, id),
-    });
+    const target = targetOf(over, id);
+    if (!card || !target || card.columnId === target.toColumnId) return;
+    dispatch({ type: "MOVE_CARD", cardId: id, ...target });
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {
     const id = String(active.id);
-    if (!over) {
+    const target = over ? targetOf(over, id) : null;
+    if (!target) {
       cancel(id);
       return;
     }
-    const toColumnId = columnOf(over);
-    if (toColumnId) {
-      dispatch({
-        type: "MOVE_CARD",
-        cardId: id,
-        toColumnId,
-        toIndex: indexOf(over, toColumnId, id),
-      });
-    }
+    dispatch({ type: "MOVE_CARD", cardId: id, ...target });
     origin.current = null;
     setActiveId(null);
   }
@@ -112,7 +118,7 @@ export function Board() {
     <DndContext
       id="board-dnd"
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={collisionDetection}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
