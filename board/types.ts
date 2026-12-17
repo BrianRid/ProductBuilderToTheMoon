@@ -27,4 +27,6 @@ export type BoardAction =
   | { type: "EDIT_CARD"; id: string; title: string }
   | { type: "MOVE_CARD"; cardId: string; toColumnId: ColumnId; toIndex: number }
   | { type: "ADD_CARD"; title: string }
-  | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch };
+  | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch }
+  | { type: "DELETE_CARD"; id: string }
+  | { type: "RESTORE_CARD"; card: Card; order: string[] };
