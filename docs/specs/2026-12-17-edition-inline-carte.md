@@ -28,13 +28,13 @@ on tape, on valide.
 |---|---|
 | Survol d'une carte | Un bouton crayon apparaît en haut à droite (« Modifier (ou double-clic) ») |
 | Clic sur le crayon, ou double-clic sur la carte | La carte passe en mode édition : champ focus, texte entièrement sélectionné |
-| Tab jusqu'au crayon + `Entrée` | Même chose (le crayon devient visible au focus clavier) |
+| Tab jusqu'à la carte + `Entrée` ou `F2` | Même chose (la carte a un anneau de focus ambre et le crayon devient visible). `Espace` reste réservé au déplacement (feature 1) |
 | `Entrée` ou bouton **Valider** | Enregistre le titre (espaces de début/fin retirés) |
 | Clic en dehors (blur) | Enregistre aussi — on ne perd pas sa saisie |
 | `Échap` ou bouton **Annuler** | Annule, le titre d'origine est conservé |
 | Titre vide ou uniquement des espaces | Message « Le titre ne peut pas être vide », **Valider** grisé, `Entrée` sans effet. Un clic en dehors revient à l'ancien titre |
 | Titre inchangé | Aucune action n'est dispatchée, pas de retour « Modifié » |
-| Après un enregistrement | « ✓ Modifié » s'affiche en vert à côté du `#NN` pendant 1,5 s ; au clavier, le focus revient sur le crayon |
+| Après un enregistrement | « ✓ Modifié » s'affiche en vert à côté du `#NN` pendant 1,5 s ; au clavier, le focus revient sur la carte |
 | Titre long | Le champ s'agrandit et passe à la ligne ; un retour à la ligne collé est remplacé par une espace |
 
 ## Design de l'édition (v2)
@@ -82,9 +82,11 @@ Choix d'implémentation notables :
 - Les boutons Annuler / Valider font `preventDefault()` sur `mousedown` : le
   champ garde le focus, sinon son `blur` enregistrerait avant que « Annuler »
   ne s'exécute.
-- La carte n'a plus `role="button"` : c'est le crayon (un vrai `<button>`)
-  qui porte l'accès clavier. Le double-clic reste un raccourci souris. Le
-  raccourci `F2` de la v1 est retiré (doublon du crayon).
+- **La carte elle-même est l'arrêt de tabulation** (`tabIndex=0`, sans
+  `role="button"` pour ne pas imbriquer de boutons) : `Entrée` / `F2`
+  l'éditent, `Espace` la déplace (feature 1). Le crayon est un raccourci
+  souris (`tabIndex=-1`), visible au survol et quand la carte a le focus.
+  Voir « Conflit invisible avec la feature 1 » pour la raison.
 - Accessibilité : `<label>` relié au champ, `aria-invalid` sur titre vide,
   message en `aria-live="polite"`, « Modifié » en `role="status"`.
 
@@ -108,8 +110,9 @@ Sinon, seule la carte d'`id` correspondant voit son `title` remplacé.
 
 - Composant client (`"use client"`) : `useBoard()` + state local `isEditing`,
   `draft`, `justSaved`.
-- Hors édition : carte + bouton crayon (`aria-label` explicite), double-clic
-  sur la carte pour éditer.
+- Hors édition : carte focusable (`aria-label` qui annonce « Entrée pour
+  modifier le titre, Espace pour déplacer »), double-clic ou `Entrée` / `F2`
+  pour éditer ; bouton crayon souris (`tabIndex=-1`).
 - En édition : `<textarea>` contrôlé + boutons Annuler / Valider (voir
   « Design de l'édition »).
 - `settledRef` évite le double enregistrement : quand Entrée / Échap / un
@@ -137,8 +140,11 @@ Scénarios manuels (`npm run dev`) :
    Valider grisé, `Entrée` sans effet. Cliquer ailleurs → ancien titre.
 5. Double-clic sur la carte, taper un titre long, cliquer ailleurs → le titre
    est enregistré et passe sur plusieurs lignes.
-6. Au clavier : Tab jusqu'au crayon, `Entrée`, taper, `Entrée` → le focus
-   revient sur le crayon.
+6. Au clavier : Tab jusqu'à la carte, `Entrée`, taper, `Entrée` → le focus
+   revient sur la carte.
+7. Au clavier : Tab jusqu'à la carte, `Espace`, `→`, `Espace` → la carte passe
+   dans la colonne suivante (drag & drop de la feature 1 toujours fonctionnel).
+8. Cliquer sur le crayon → l'édition s'ouvre, aucun drag ne démarre.
 
 ## Dépendances avec les autres features
 
@@ -148,12 +154,42 @@ les autres.
 
 | # | Feature | Conflit Git | Interaction fonctionnelle | À faire |
 |---|---|---|---|---|
-| 1 | Drag & drop | `types.ts`, `reducer.ts` (+`MOVE_CARD`), **`card.tsx`** (la carte devient draggable) | **Fort.** Un drag peut démarrer sur un double-clic ou pendant la sélection de texte dans l'input. Le `KeyboardSensor` de dnd-kit utilise `Entrée`/`Espace` sur la carte focus, comme le raccourci d'édition. | Désactiver le drag pendant l'édition (`useDraggable({ disabled: isEditing })`), mettre une distance d'activation au `PointerSensor` (ex. 5 px), et poser les écouteurs de drag sur la carte mais **pas** sur le bouton crayon (sinon un clic sur le crayon démarre un drag). |
+| 1 | Drag & drop | aucun conflit Git — **mergée (PR #23)** ; elle enveloppe la carte dans `sortable-card.tsx` | **Conflit invisible trouvé et corrigé** (voir section dédiée) : la feature 1 démarre le drag clavier sur la carte focusable de la v1 et ignore les boutons ; la v2 avait déplacé le focus sur le crayon → plus de drag au clavier. | Corrigé dans `card.tsx` : la carte redevient l'arrêt de tabulation. |
 | 2 | Formulaire d'ajout | `types.ts`, `reducer.ts` (+`ADD_CARD`) | **Moyen.** Même règle métier : un titre ne peut pas être vide. | Aligner la validation (trim + non vide) ; idéalement une fonction partagée `normalizeTitle()` dans `board/`. |
 | 4 | Suppression + undo | `types.ts`, `reducer.ts` (+`DELETE_CARD`), **`card.tsx`** (bouton supprimer dans la carte) | **Moyen.** Un double-clic sur le bouton supprimer ne doit pas ouvrir l'édition. Le coin haut-droit de la carte est déjà pris par le crayon (v2). | `stopPropagation()` sur le double-clic du bouton supprimer ; le placer à côté du crayon (même style, apparition au survol) ; le masquer pendant l'édition. Depuis la v2 la carte n'a plus `role="button"`, donc plus d'imbrication de boutons. |
 | 5 | Persistance localStorage | aucun (`board-context.tsx` seulement) — **mergée (PR #22)** | **Vérifié après rebase :** un titre modifié survit au rechargement. Point design : la feature 5 affiche un « Sauvegardé » global, en plus du « ✓ Modifié » de la carte (double retour). | À trancher avec la personne de la feature 5 : garder les deux (local + global) ou n'en garder qu'un. |
 | 6 | Recherche / filtre | aucun (nouveau `search-bar.tsx`, éventuellement `board.tsx`) | **Faible.** Une carte éditée peut sortir du filtre actif et disparaître juste après validation. | Rien à coder, comportement à garder en tête en test. |
 | 7 | Labels + date d'échéance | `types.ts` (étend `Card`), `reducer.ts`, **`card.tsx`** | **Faible.** `EDIT_CARD` fait `{ ...card, title }` : les labels/dates sont conservés. | Fusion manuelle du JSX de `card.tsx` (garder le mode édition **et** les pastilles/date ; les pastilles se placent sous le titre, à côté du `#NN`). |
+
+## Conflit invisible avec la feature 1 (drag & drop)
+
+Au rebase sur `main` après le merge de la feature 1 (PR #23), **Git n'a
+signalé aucun conflit** : la feature 1 n'a pas modifié `card.tsx`, elle
+l'enveloppe dans `components/sortable-card.tsx`. Mais les deux features
+reposaient sur des hypothèses incompatibles :
+
+- **Feature 1** (codée contre la v1) : « la carte interne est l'élément
+  focusable » ; le capteur clavier (`components/drag-sensors.ts`) démarre un
+  drag avec `Espace` sur cette carte, et **ignore tout élément interactif**
+  (`input`, `textarea`, `button`…, via `board/interactive-target.ts`).
+- **Design v2** : la carte n'était plus focusable, seul le **bouton** crayon
+  l'était.
+
+Résultat après merge : au clavier, le seul élément atteignable était un
+bouton, donc **impossible de déplacer une carte au clavier**. Lint, build et
+tests passaient quand même.
+
+**Résolution** (dans `card.tsx` uniquement, rien à changer côté feature 1) :
+la carte redevient l'arrêt de tabulation (`tabIndex=0`), `Entrée` / `F2`
+l'éditent comme en v1, `Espace` reste au drag ; le crayon passe en
+`tabIndex=-1` (raccourci souris) et s'affiche aussi quand la carte a le focus.
+Vérifié dans le navigateur : drag clavier vers « In Progress », édition au
+clavier, crayon sans drag.
+
+**Leçon :** un rebase « propre » ne garantit pas que deux features marchent
+ensemble. Il faut relire ce que l'autre feature suppose du code qu'on modifie
+(ici, ses commentaires dans `sortable-card.tsx` et `drag-sensors.ts`) et
+retester les parcours croisés.
 
 ## Notes Git
 
@@ -185,6 +221,7 @@ personne qui reprend la feature comprenne le chemin parcouru.
 | 2026-12-17 | Comparaison A / B côte à côte, sur deux boards réels | — | **A retenue** (voir « Alternative écartée ») |
 | 2026-12-17 | PR #21 (v1) mergée dans `main`, puis feature 5 (PR #22) | `main` | — |
 | 2026-12-17 | Rebase de la branche design sur `main` : **aucun conflit** (la feature 5 ne touche que `board-context.tsx` et l'index des specs). Lint, build et persistance vérifiés | `feature/steph-edition-inline-design` | Nouvelle PR à ouvrir vers `main` |
+| 2026-12-17 | Feature 1 (PR #23) mergée pendant la rédaction de la PR. Nouveau rebase : aucun conflit Git, mais **conflit invisible** sur l'accès clavier | `feature/steph-edition-inline-design` | Carte de nouveau focusable, crayon en raccourci souris (voir « Conflit invisible avec la feature 1 ») |
 
 ### Prochaines étapes
 
@@ -193,6 +230,9 @@ personne qui reprend la feature comprenne le chemin parcouru.
 2. Trancher avec la feature 5 le double retour « ✓ Modifié » / « Sauvegardé ».
 3. Après le merge de la feature 2, rebaser sur `main` et résoudre le conflit
    sur `types.ts` / `reducer.ts` (voir « Notes Git »).
-4. Prévenir les porteur·ses des features 1, 4 et 7 du nouveau JSX de
-   `card.tsx` (crayon en haut à droite, mode édition), qui conditionne leur
-   fusion.
+4. Prévenir les porteur·ses des features 4 et 7 du nouveau JSX de
+   `card.tsx` (crayon en haut à droite, carte focusable, mode édition), qui
+   conditionne leur fusion. Feature 4 : son bouton supprimer devra lui aussi
+   être un raccourci souris ou rester atteignable sans casser le drag clavier.
+5. Avant chaque merge : `git fetch` + rebase sur `main`, puis retester les
+   parcours croisés (drag clavier + édition), pas seulement le build.

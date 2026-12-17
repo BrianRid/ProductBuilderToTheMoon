@@ -25,7 +25,7 @@ export function Card({ card }: CardProps) {
   // does not save a second time or override a cancel.
   const settledRef = useRef(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const serial = card.id.replace(/\D/g, "").padStart(2, "0");
   const isDraftEmpty = draft.trim() === "";
 
@@ -45,8 +45,8 @@ export function Card({ card }: CardProps) {
   function stopEditing({ restoreFocus }: { restoreFocus: boolean }) {
     settledRef.current = true;
     setIsEditing(false);
-    // Keyboard users land back on the edit button, not on <body>.
-    if (restoreFocus) requestAnimationFrame(() => editButtonRef.current?.focus());
+    // Keyboard users land back on the card, not on <body>.
+    if (restoreFocus) requestAnimationFrame(() => cardRef.current?.focus());
   }
 
   function save({ restoreFocus }: { restoreFocus: boolean }) {
@@ -142,10 +142,25 @@ export function Card({ card }: CardProps) {
     );
   }
 
+  // The card itself is the keyboard tab stop: Enter / F2 edit it, Space is
+  // left to the drag & drop keyboard sensor (feature 1, drag-sensors.ts),
+  // which ignores buttons — so the pencil cannot be the tab stop.
+  function handleCardKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === "F2") {
+      event.preventDefault();
+      startEditing();
+    }
+  }
+
   return (
     <div
+      ref={cardRef}
+      tabIndex={0}
+      aria-label={`Carte « ${card.title} ». Entrée pour modifier le titre, Espace pour déplacer.`}
       onDoubleClick={startEditing}
-      className="group relative rounded-sm border-l-2 border-line bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper transition-colors hover:border-signal focus-within:border-signal"
+      onKeyDown={handleCardKeyDown}
+      className="group relative rounded-sm border-l-2 border-line bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors hover:border-signal focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60"
     >
       <p className="leading-snug">{card.title}</p>
       <p className="mt-1 flex items-center gap-2 font-mono text-[11px] text-paper-dim">
@@ -167,12 +182,12 @@ export function Card({ card }: CardProps) {
         )}
       </p>
       <button
-        ref={editButtonRef}
         type="button"
+        tabIndex={-1}
         onClick={startEditing}
         aria-label={`Modifier le titre de « ${card.title} »`}
         title="Modifier (ou double-clic)"
-        className="absolute right-1.5 top-1.5 rounded-sm p-1.5 text-paper-dim opacity-0 transition-opacity hover:bg-panel hover:text-signal focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-signal group-hover:opacity-100"
+        className="absolute right-1.5 top-1.5 rounded-sm p-1.5 text-paper-dim opacity-0 transition-opacity hover:bg-panel hover:text-signal group-hover:opacity-100 group-focus-visible:opacity-100"
       >
         <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5">
           <path
