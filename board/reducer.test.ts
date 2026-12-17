@@ -64,3 +64,46 @@ test("does not mutate the input state", () => {
 test("keeps the order of untouched columns", () => {
   assert.deepEqual(ids(move("d", "done", 0), "todo"), ["a", "b", "c"]);
 });
+
+// Feature 4 — suppression + undo
+
+const all = (state: BoardState) => state.cards.map((c) => c.id);
+const card = (id: string) => s.cards.find((c) => c.id === id)!;
+const del = (state: BoardState, id: string) =>
+  boardReducer(state, { type: "DELETE_CARD", id });
+const restore = (state: BoardState, id: string, order: string[]) =>
+  boardReducer(state, { type: "RESTORE_CARD", card: card(id), order });
+
+test("deletes a card", () => {
+  assert.deepEqual(all(del(s, "b")), ["a", "c", "d"]);
+});
+
+test("deleting an unknown card changes nothing", () => {
+  assert.deepEqual(all(del(s, "nope")), ["a", "b", "c", "d"]);
+});
+
+test("restores a card at its original place", () => {
+  assert.deepEqual(all(restore(del(s, "b"), "b", all(s))), ["a", "b", "c", "d"]);
+});
+
+test("restores in the original order whatever the undo order", () => {
+  const orderA = all(s);
+  const afterA = del(s, "a");
+  const orderB = all(afterA);
+  const afterB = del(afterA, "b");
+  assert.deepEqual(all(restore(restore(afterB, "a", orderA), "b", orderB)), all(s));
+  assert.deepEqual(all(restore(restore(afterB, "b", orderB), "a", orderA)), all(s));
+});
+
+test("restores after its left neighbour when every card after it is gone", () => {
+  const empty = { cards: [card("a")] };
+  assert.deepEqual(all(restore(empty, "b", ["a", "b", "c"])), ["a", "b"]);
+});
+
+test("restores at the end when none of its neighbours is left", () => {
+  assert.deepEqual(all(restore({ cards: [] }, "b", ["a", "b", "c"])), ["b"]);
+});
+
+test("restoring a card that is already there adds no duplicate", () => {
+  assert.equal(restore(s, "b", all(s)), s);
+});
