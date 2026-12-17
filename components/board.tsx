@@ -4,8 +4,6 @@ import { useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
-  PointerSensor,
   closestCorners,
   rectIntersection,
   type CollisionDetection,
@@ -24,6 +22,11 @@ import type { ColumnId } from "@/board/types";
 import { getDropTarget, keyboardTargets } from "@/board/drop-target";
 import { Card } from "./card";
 import { Column } from "./column";
+import {
+  BoardKeyboardSensor,
+  BoardPointerSensor,
+  keyboardCodes,
+} from "./drag-sensors";
 
 const COLUMNS: { id: ColumnId; title: string; indicatorClassName: string }[] = [
   { id: "todo", title: "To Do", indicatorClassName: "bg-line" },
@@ -71,8 +74,11 @@ export function Board() {
   const origin = useRef<{ columnId: ColumnId; index: number } | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: keyboardCoordinates }),
+    useSensor(BoardPointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(BoardKeyboardSensor, {
+      coordinateGetter: keyboardCoordinates,
+      keyboardCodes,
+    }),
   );
 
   const activeCard = state.cards.find((card) => card.id === activeId) ?? null;
