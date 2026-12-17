@@ -51,7 +51,10 @@ export function Card({ card }: CardProps) {
     card.dueDate && today
       ? getDueStatus(card.dueDate, today, card.columnId === "done")
       : "normal";
-  const hint = card.dueDate && today ? dueHint(card.dueDate, today) : null;
+  const hint =
+    card.dueDate && today && status !== "normal"
+      ? dueHint(card.dueDate, today)
+      : null;
 
   return (
     <div
