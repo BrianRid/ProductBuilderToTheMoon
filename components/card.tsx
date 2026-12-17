@@ -2,13 +2,25 @@
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
 import { useBoard } from "@/board/board-context";
+import {
+  dueHint,
+  formatDueDate,
+  getDueStatus,
+  getLabel,
+  isValidDueDate,
+  type DueStatus,
+} from "@/board/card-details";
+import { isInteractiveTarget } from "@/board/interactive-target";
 import type { Card as CardType } from "@/board/types";
+import { useToday } from "@/board/use-today";
+import { CardDetailsPanel, PRIORITY_DOT, PRIORITY_PILL } from "@/components/card-details-panel";
 import { HighlightedText } from "./highlight";
 
 interface CardProps {
@@ -16,6 +28,18 @@ interface CardProps {
 }
 
 const SAVED_FEEDBACK_MS = 1500;
+
+const DUE_TEXT: Record<DueStatus, string> = {
+  normal: "text-paper-dim",
+  soon: "text-orange-400",
+  overdue: "text-red-400",
+};
+
+const CARD_BORDER: Record<DueStatus, string> = {
+  normal: "border-line hover:border-signal",
+  soon: "border-line hover:border-signal",
+  overdue: "border-red-400",
+};
 
 export function Card({ card }: CardProps) {
   const { dispatch } = useBoard();
@@ -29,6 +53,20 @@ export function Card({ card }: CardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const serial = card.id.replace(/\D/g, "").padStart(2, "0");
   const isDraftEmpty = draft.trim() === "";
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const panelId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const today = useToday();
+  const label = card.label ? getLabel(card.label) : undefined;
+  const dueDate =
+    card.dueDate && isValidDueDate(card.dueDate) ? card.dueDate : null;
+  // Before mount (today === null): normal style, no hint.
+  const status: DueStatus =
+    dueDate && today
+      ? getDueStatus(dueDate, today, card.columnId === "done")
+      : "normal";
+  const hint =
+    dueDate && today && status !== "normal" ? dueHint(dueDate, today) : null;
 
   useEffect(() => {
     return () => {
@@ -40,6 +78,9 @@ export function Card({ card }: CardProps) {
     settledRef.current = false;
     setDraft(card.title);
     setJustSaved(false);
+    // The details panel listens to Escape on the card: close it so cancelling
+    // the title edit cannot also revert labels, team or due date.
+    setDetailsOpen(false);
     setIsEditing(true);
   }
 
@@ -159,15 +200,51 @@ export function Card({ card }: CardProps) {
       ref={cardRef}
       tabIndex={0}
       aria-label={`Carte « ${card.title} ». Entrée pour modifier le titre, Espace pour déplacer.`}
-      onDoubleClick={startEditing}
+      data-card-root
+      onDoubleClick={(event) => {
+        // Double-clicks in the details toggle or panel belong to them.
+        if (!isInteractiveTarget(event.target)) startEditing();
+      }}
       onKeyDown={handleCardKeyDown}
-      className="group relative rounded-sm border-l-2 border-line bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors hover:border-signal focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60"
+      className={`group relative rounded-sm border-l-2 bg-panel-raised px-3 py-2.5 pr-9 text-sm text-paper outline-none transition-colors focus-visible:border-signal focus-visible:ring-1 focus-visible:ring-signal/60 ${CARD_BORDER[status]}`}
     >
       <p className="leading-snug">
         <HighlightedText text={card.title} />
       </p>
-      <p className="mt-1 flex items-center gap-2 font-mono text-[11px] text-paper-dim">
-        #{serial}
+      <div className="mt-1 flex items-center gap-2">
+      <button
+        ref={toggleRef}
+        type="button"
+        aria-label="Modifier type, équipe et échéance"
+        aria-expanded={detailsOpen}
+        aria-controls={detailsOpen ? panelId : undefined}
+        onClick={() => setDetailsOpen((o) => !o)}
+        className="flex flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 text-left font-mono text-[11px] text-paper-dim"
+      >
+        {label && (
+          <span
+            className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-px ${PRIORITY_PILL[label.priority]}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-1.5 rounded-full ${PRIORITY_DOT[label.priority]}`}
+            />
+            {label.name}
+          </span>
+        )}
+        {card.team && (
+          <span className="rounded-sm border border-line px-1.5 py-px text-paper-dim">
+            {card.team}
+          </span>
+        )}
+        {dueDate && (
+          <span className={DUE_TEXT[status]}>
+            {formatDueDate(dueDate)}
+            {hint && ` · ${hint}`}
+          </span>
+        )}
+        <span className="ml-auto">#{serial}</span>
+      </button>
         {justSaved && (
           <span role="status" className="flex items-center gap-1 text-complete">
             <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3">
@@ -183,7 +260,17 @@ export function Card({ card }: CardProps) {
             Modifié
           </span>
         )}
-      </p>
+      </div>
+      {detailsOpen && (
+        <CardDetailsPanel
+          card={card}
+          id={panelId}
+          onClose={(restoreFocus) => {
+            setDetailsOpen(false);
+            if (restoreFocus) toggleRef.current?.focus();
+          }}
+        />
+      )}
       <button
         type="button"
         tabIndex={-1}
