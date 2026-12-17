@@ -14,7 +14,7 @@ docs/specs/YYYY-MM-DD-<slug-de-la-feature>.md
 | # | Feature | Spec |
 |---|---|---|
 | 1 | Drag & drop entre colonnes | — |
-| 2 | Formulaire d'ajout de carte | — |
+| 2 | Formulaire d'ajout de carte | [2026-12-17-formulaire-ajout-carte.md](./2026-12-17-formulaire-ajout-carte.md) |
 | 3 | Édition inline d'une carte | [2026-12-17-edition-inline-carte.md](./2026-12-17-edition-inline-carte.md) |
 | 4 | Suppression avec confirmation + undo | — |
 | 5 | Persistance localStorage | [2026-12-17-persistance-localstorage.md](./2026-12-17-persistance-localstorage.md) |

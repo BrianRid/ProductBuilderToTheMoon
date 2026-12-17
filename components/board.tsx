@@ -20,6 +20,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useBoard } from "@/board/board-context";
 import type { ColumnId } from "@/board/types";
 import { getDropTarget, keyboardTargets } from "@/board/drop-target";
+import { AddCardForm } from "./add-card-form";
 import { Card } from "./card";
 import { Column } from "./column";
 import {
@@ -157,6 +158,7 @@ export function Board() {
             title={column.title}
             indicatorClassName={column.indicatorClassName}
             cards={state.cards.filter((card) => card.columnId === column.id)}
+            footer={column.id === "todo" ? <AddCardForm /> : undefined}
           />
         ))}
       </div>

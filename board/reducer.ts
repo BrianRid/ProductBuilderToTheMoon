@@ -22,6 +22,22 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
     }
     case "MOVE_CARD":
       return moveCard(state, action);
+    case "ADD_CARD": {
+      // The card serial shown on screen (#01, #02…) is read from the digits
+      // of the id, so ids keep a continuous card-N sequence.
+      const lastSerial = state.cards.reduce((max, card) => {
+        const serial = Number(card.id.replace(/\D/g, ""));
+        return Number.isFinite(serial) && serial > max ? serial : max;
+      }, 0);
+
+      return {
+        ...state,
+        cards: [
+          ...state.cards,
+          { id: `card-${lastSerial + 1}`, title: action.title, columnId: "todo" },
+        ],
+      };
+    }
     default:
       return state;
   }
