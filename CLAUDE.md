@@ -16,8 +16,11 @@ par un·e participant·e différent·e. Le détail de l'atelier est dans
 - **Tailwind CSS 4** : les jetons de design sont déclarés dans le bloc
   `@theme` de `app/globals.css` (pas de `tailwind.config`).
 - Polices IBM Plex Sans / Plex Mono via `next/font/google`.
-- Aucune lib de drag & drop, de toast ni de test installée dans le socle :
-  une feature qui en a besoin l'ajoute dans sa propre branche.
+- **@dnd-kit** (core, sortable, utilities) pour le drag & drop, ajouté par la
+  feature 1. Pas de lib de toast : une feature qui en a besoin l'ajoute dans
+  sa propre branche.
+- Tests unitaires avec le runner natif de Node (`node:test`), fichiers
+  `board/*.test.ts` (imports avec extension `.ts`).
 
 ## Commandes
 
@@ -26,7 +29,11 @@ npm install      # dépendances
 npm run dev      # http://localhost:3000
 npm run lint     # ESLint (config next/core-web-vitals + typescript)
 npm run build    # build de prod — doit passer avant toute PR
+npm test         # tests unitaires board/*.test.ts
 ```
+
+Après un rebase qui modifie `package.json`, relancer `npm install` avant de
+builder.
 
 La CI (`.github/workflows/ci.yml`) lance `npm ci`, `npm run lint` puis
 `npm run build` sur chaque PR vers `main`.

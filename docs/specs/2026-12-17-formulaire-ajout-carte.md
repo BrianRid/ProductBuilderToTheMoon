@@ -193,13 +193,24 @@ l'ouverture, retour au bouton d'ouverture après `Échap`.
 
 ### `components/column.tsx`
 
-Nouvelle prop optionnelle `footer?: ReactNode`, rendue après les cartes. La
-colonne reste ignorante des features (pas de `if (id === "todo")`), et le drag
-& drop (feature 1) peut envelopper la liste sans toucher cette ligne.
+Nouvelle prop optionnelle `footer?: ReactNode`, rendue après le
+`SortableContext` du drag & drop (feature 1), dans la zone de dépôt de la
+colonne. La colonne reste ignorante des features (pas de `if (id === "todo")`).
+Le formulaire n'est pas un élément déplaçable : cliquer ou taper dedans ne
+déclenche jamais de glisser.
 
 ### `components/board.tsx`
 
-`footer={column.id === "todo" ? <AddCardForm /> : undefined}`.
+`footer={column.id === "todo" ? <AddCardForm /> : undefined}`, ajouté au
+`Column` rendu dans le `DndContext` de la feature 1.
+
+### `board/add-card.test.ts` — nouveau
+
+Six tests unitaires de `ADD_CARD` (`npm test`, runner `node:test` introduit
+par la feature 1) : ajout en fin de To Do avec le numéro suivant, numérotation
+continue, numérotation à partir du plus grand numéro même si la carte a changé
+de colonne, board vide, titres en double, absence de mutation. Fichier séparé
+de `reducer.test.ts` pour ne pas créer de conflit avec la feature 1.
 
 ### `app/globals.css`
 
@@ -208,8 +219,7 @@ colonne reste ignorante des features (pas de `if (id === "todo")`), et le drag
 ## Vérification
 
 - `npm run lint` et `npm run build` passent.
-- Pas de framework de test dans le socle ; on n'en ajoute pas ici
-  (`package.json` deviendrait une source de conflit).
+- `npm test` : 26 tests passent (20 de la feature 1, 6 pour `ADD_CARD`).
 
 Parcours manuel (`npm run dev`), réalisé le 2026-12-17 :
 
@@ -230,19 +240,25 @@ Parcours manuel (`npm run dev`), réalisé le 2026-12-17 :
 - [ ] Collage d'un texte de plus de 120 caractères (non testé ; `maxLength`
       s'applique aussi au collage).
 
-Intégration, après rebase sur les features 3 (#21) et 5 (#22) :
+Intégration, après rebase sur les features 3 (#21), 5 (#22) et 1 (#23) :
 
 - [x] Une carte créée se renomme par double-clic (feature 3).
 - [x] Les cartes créées sont sauvegardées (pastille « Sauvegardé ») et
       reviennent après un rechargement (feature 5).
 - [x] Après rechargement, le prochain ajout prend le numéro suivant (`#04`),
       sans doublon.
+- [x] Une carte créée se glisse de To Do vers In Progress (feature 1).
+- [x] Après ce déplacement, l'ajout suivant prend bien le numéro suivant
+      (`#05`), sans réutiliser celui de la carte déplacée.
 
 ## Dépendances avec les autres features
 
 - **Feature 3 (édition)** — déjà mergée : conflit résolu sur `types.ts` et
   `reducer.ts` en gardant `EDIT_CARD` et `ADD_CARD`.
-- **Features 4, 7, 1** : ajouteront leur variant à `BoardAction` et leur
+- **Feature 1 (drag & drop)** — déjà mergée : conflits résolus sur
+  `types.ts`, `reducer.ts` (garder `MOVE_CARD` et `ADD_CARD`), `column.tsx` et
+  `board.tsx` (garder le contexte de drag & drop, y rebrancher le `footer`).
+- **Features 4, 7** : ajouteront leur variant à `BoardAction` et leur
   `case` au reducer → même conflit attendu, même résolution : garder tous les
   variants et tous les `case`.
 - **Feature 5 (persistance)** — déjà mergée : aucun fichier en commun. Les
@@ -257,8 +273,8 @@ Intégration, après rebase sur les features 3 (#21) et 5 (#22) :
 ## Notes Git
 
 - Ordre de merge suggéré par `WORKSHOP.md` : 6 → 5 → **2** → 3 → 4 → 7 → 1.
-  Ordre réel : 3 puis 5 ont été mergées avant ; la branche a été rebasée sur
-  les deux.
+  Ordre réel : 3, 5 puis 1 ont été mergées avant ; la branche a été rebasée
+  sur les trois.
 - Avant la PR : `git fetch upstream` puis `git rebase upstream/main`, `npm run
   build`, `git push --force-with-lease` si la branche était déjà poussée.
 
