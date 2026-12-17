@@ -230,14 +230,25 @@ Parcours manuel (`npm run dev`), réalisé le 2026-12-17 :
 - [ ] Collage d'un texte de plus de 120 caractères (non testé ; `maxLength`
       s'applique aussi au collage).
 
+Intégration, après rebase sur les features 3 (#21) et 5 (#22) :
+
+- [x] Une carte créée se renomme par double-clic (feature 3).
+- [x] Les cartes créées sont sauvegardées (pastille « Sauvegardé ») et
+      reviennent après un rechargement (feature 5).
+- [x] Après rechargement, le prochain ajout prend le numéro suivant (`#04`),
+      sans doublon.
+
 ## Dépendances avec les autres features
 
-- **Feature 3 (édition)** et **4, 7, 1** : toutes ajoutent un variant à
-  `BoardAction` et un `case` au reducer → conflit attendu sur `types.ts` et
-  `reducer.ts`. Résolution : garder tous les variants et tous les `case`.
-- **Feature 5 (persistance)** : aucun fichier en commun. Les cartes créées ici
-  sont des « cartes correctes » au sens de la feature 5 (id et titre non
-  vides, colonne connue).
+- **Feature 3 (édition)** — déjà mergée : conflit résolu sur `types.ts` et
+  `reducer.ts` en gardant `EDIT_CARD` et `ADD_CARD`.
+- **Features 4, 7, 1** : ajouteront leur variant à `BoardAction` et leur
+  `case` au reducer → même conflit attendu, même résolution : garder tous les
+  variants et tous les `case`.
+- **Feature 5 (persistance)** — déjà mergée : aucun fichier en commun. Les
+  cartes créées ici sont des « cartes correctes » au sens de la feature 5 (id
+  et titre non vides, colonne connue), et le numéro est recalculé à partir des
+  cartes existantes comme elle le demande.
 - **Feature 6 (recherche)** : une carte créée pendant un filtre actif dont le
   titre ne correspond pas serait invisible. Si la feature 6 est mergée avant
   celle-ci, masquer le bouton et le formulaire tant qu'une recherche est
@@ -246,7 +257,8 @@ Parcours manuel (`npm run dev`), réalisé le 2026-12-17 :
 ## Notes Git
 
 - Ordre de merge suggéré par `WORKSHOP.md` : 6 → 5 → **2** → 3 → 4 → 7 → 1.
-  Cette feature est la première à toucher `types.ts` / `reducer.ts`.
+  Ordre réel : 3 puis 5 ont été mergées avant ; la branche a été rebasée sur
+  les deux.
 - Avant la PR : `git fetch upstream` puis `git rebase upstream/main`, `npm run
   build`, `git push --force-with-lease` si la branche était déjà poussée.
 

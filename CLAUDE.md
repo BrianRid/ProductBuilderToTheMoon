@@ -46,6 +46,10 @@ flowchart TD
 
 - **État unique** : `BoardState = { cards: Card[] }`, géré par `useReducer`
   dans `BoardProvider`. Les composants lisent et dispatchent via `useBoard()`.
+- **Persistance** (feature 5, mergée) : `BoardProvider` sauvegarde l'état
+  dans le `localStorage` à chaque changement et le restaure à l'ouverture ;
+  toute nouvelle action du reducer est donc persistée sans rien faire de plus.
+  Voir sa spec pour ce qu'elle attend des autres features.
 - **Points d'extension** : chaque feature ajoute **un variant** à l'union
   `BoardAction` (`board/types.ts`) et **un `case`** dans `boardReducer`
   (`board/reducer.ts`). Ne jamais réécrire ni supprimer les variants des
