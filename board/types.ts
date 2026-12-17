@@ -14,4 +14,5 @@ export interface BoardState {
 export type BoardAction =
   | { type: "NOOP" }
   | { type: "EDIT_CARD"; id: string; title: string }
-  | { type: "MOVE_CARD"; cardId: string; toColumnId: ColumnId; toIndex: number };
+  | { type: "MOVE_CARD"; cardId: string; toColumnId: ColumnId; toIndex: number }
+  | { type: "ADD_CARD"; title: string };
