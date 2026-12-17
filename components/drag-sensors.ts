@@ -60,5 +60,7 @@ export class BoardKeyboardSensor extends KeyboardSensor {
 export const keyboardCodes = {
   start: [KeyboardCode.Space],
   cancel: [KeyboardCode.Esc],
-  end: [KeyboardCode.Space],
+  // Tab drops the card where it is (dnd-kit's default), so focus never
+  // leaves a card that is still being dragged. Enter stays free for editing.
+  end: [KeyboardCode.Space, KeyboardCode.Tab],
 };
