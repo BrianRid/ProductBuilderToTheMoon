@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { LABELS, TEAMS, isValidDueDate, type Priority } from "@/board/card-details";
+import { LABELS, TEAMS, type Priority } from "@/board/card-details";
 import { useBoard } from "@/board/board-context";
 import type { Card } from "@/board/types";
 
@@ -151,13 +151,14 @@ export function CardDetailsPanel({ card, id, onClose }: CardDetailsPanelProps) {
           type="date"
           value={card.dueDate ?? ""}
           onChange={(e) => {
-            const v = e.target.value;
-            // Ignore les valeurs partielles transitoires (ex. "0002-…").
-            if (v !== "" && !isValidDueDate(v)) return;
+            // Enregistre tout, y compris les valeurs transitoires pendant la
+            // saisie de l'année (ex. "0002-…") : les ignorer ferait revenir
+            // l'input contrôlé à l'ancienne valeur. La carte n'affiche que
+            // les dates valides (isValidDueDate dans card.tsx).
             dispatch({
               type: "SET_CARD_DETAILS",
               id: card.id,
-              details: { dueDate: v === "" ? null : v },
+              details: { dueDate: e.target.value || null },
             });
           }}
           className="rounded-sm border border-line bg-panel px-1.5 py-px text-paper [color-scheme:dark]"
