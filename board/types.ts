@@ -29,4 +29,4 @@ export type BoardAction =
   | { type: "ADD_CARD"; title: string }
   | { type: "SET_CARD_DETAILS"; id: string; details: CardDetailsPatch }
   | { type: "DELETE_CARD"; id: string }
-  | { type: "RESTORE_CARD"; card: Card; index: number };
+  | { type: "RESTORE_CARD"; card: Card; order: string[] };

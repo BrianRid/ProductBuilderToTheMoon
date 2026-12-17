@@ -121,12 +121,12 @@ export function Card({ card }: CardProps) {
   }
 
   function handleConfirmDelete() {
-    const index = state.cards.findIndex((c) => c.id === card.id);
+    const order = state.cards.map((c) => c.id);
     dispatch({ type: "DELETE_CARD", id: card.id });
     toast("Carte supprimée", {
       action: {
         label: "Annuler",
-        onClick: () => dispatch({ type: "RESTORE_CARD", card, index }),
+        onClick: () => dispatch({ type: "RESTORE_CARD", card, order }),
       },
     });
   }

@@ -57,13 +57,15 @@ Survol de la carte :            Après clic sur 🗑 :
    - **Oui** → la carte est retirée du board immédiatement.
 3. Après « Oui », un toast `sonner` apparaît en bas : « Carte supprimée »
    avec une action **Annuler**. Il reste 5 s (durée par défaut de sonner).
-   - **Annuler** → la carte revient au même index dans `state.cards`
-     (donc même colonne, même rang).
+   - **Annuler** → la carte revient à sa place d'origine dans `state.cards`
+     (même colonne, même rang), même si d'autres cartes ont été supprimées
+     ou restaurées entre-temps.
    - Le toast disparaît sans action → la suppression est définitive.
 4. Si on supprime une 2e carte pendant que le toast de la 1re est affiché,
    les deux toasts coexistent et chacun peut restaurer sa carte (sonner les
-   empile). *Choix de Claude : c'est le comportement gratuit de sonner ;
-   l'index enregistré peut alors être légèrement décalé, et c'est accepté.*
+   empile). Quel que soit l'ordre des « Annuler », chaque carte retrouve
+   sa place. *(Révisé après la relecture : un simple index enregistré
+   remettait les cartes dans le mauvais ordre si on annulait A puis B.)*
 
 ## Changements par fichier
 
@@ -76,18 +78,21 @@ en gardant toutes les lignes :
 export type BoardAction =
   | { type: "NOOP" }
   | { type: "DELETE_CARD"; id: string }
-  | { type: "RESTORE_CARD"; card: Card; index: number };
+  | { type: "RESTORE_CARD"; card: Card; order: string[] };
 ```
 
 ### `board/reducer.ts`
 - `DELETE_CARD` : retire la carte dont l'`id` correspond.
-- `RESTORE_CARD` : réinsère `card` à `index` (borné à la longueur du
-  tableau) ; ne fait rien si une carte avec le même `id` existe déjà.
+- `RESTORE_CARD` : `order` = les ids de `state.cards` au moment de la
+  suppression. Réinsère `card` juste avant sa première voisine de droite
+  (dans `order`) encore présente, sinon juste après sa première voisine de
+  gauche encore présente, sinon en fin de liste. Ne fait rien si une carte
+  avec le même `id` existe déjà.
 
 ### `components/card.tsx`
 - Devient un composant client (`"use client"`).
 - État local `confirming` (booléen) pour basculer 🗑 ↔ « Supprimer ? Oui / Non ».
-- Sur « Oui » : mémorise l'index de la carte dans `state.cards`, dispatch
+- Sur « Oui » : mémorise l'ordre des ids de `state.cards`, dispatch
   `DELETE_CARD`, puis `toast("Carte supprimée", { action: { label: "Annuler",
   onClick: () => dispatch RESTORE_CARD } })`.
 - Couleurs du thème existant (`paper-dim`, `signal`…), pas de nouvelle couleur.

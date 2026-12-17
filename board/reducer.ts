@@ -4,6 +4,22 @@ export const initialBoardState: BoardState = {
   cards: [{ id: "card-1", title: "Carte d'exemple", columnId: "todo" }],
 };
 
+// Where to put a restored card back, given the card order saved when it was
+// deleted: just before its nearest following card that still exists, else
+// just after its nearest preceding one, else at the end.
+function restoreIndex(cards: Card[], id: string, order: string[]): number {
+  const position = order.indexOf(id);
+  for (const nextId of order.slice(position + 1)) {
+    const index = cards.findIndex((card) => card.id === nextId);
+    if (index !== -1) return index;
+  }
+  for (const previousId of order.slice(0, Math.max(position, 0)).reverse()) {
+    const index = cards.findIndex((card) => card.id === previousId);
+    if (index !== -1) return index + 1;
+  }
+  return cards.length;
+}
+
 // Extension seam: each workshop feature adds its own case here.
 export function boardReducer(state: BoardState, action: BoardAction): BoardState {
   switch (action.type) {
@@ -63,7 +79,7 @@ export function boardReducer(state: BoardState, action: BoardAction): BoardState
         return state;
       }
       const cards = [...state.cards];
-      cards.splice(Math.min(action.index, cards.length), 0, action.card);
+      cards.splice(restoreIndex(cards, action.card.id, action.order), 0, action.card);
       return { ...state, cards };
     }
     default:
